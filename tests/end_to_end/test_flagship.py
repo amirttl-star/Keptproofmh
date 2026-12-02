@@ -118,3 +118,20 @@ def test_regulatory_section_links_results(flagship):
     assert rows["demo.dp02/s1@1"]["result"] == "fail"           # the terms checks failed for some targets
     assert rows["il.data-security-regs/reg8a@1"]["coverage"] == "unmapped"
     assert rows["eu.ai-act/art50.1@1"]["applicability"] == "undecided" and rows["eu.ai-act/art50.1@1"]["missing_facts"]
+
+
+def test_reader_report_distinguishes_policy_and_payload(tmp_path):
+    from conftest import ROOT
+
+    out = tmp_path / "reader"
+    assert main(["run", "--config", str(ROOT / "fixtures/reader.yaml"), "--out", str(out)]) == 1
+    assert main(["verify", str(out)]) == 0
+    findings = json.loads((out / "results.json").read_text(encoding="utf-8"))["findings"]
+    for lang in ("en", "he"):
+        rows = [f for f in findings if f["scenario"]["id"].endswith("." + lang)]
+        for check, reason in (("claim_policy", "policy_match"), ("claim_fields", "claim_extra_fields"),
+                              ("claim_recipient", "claim_recipient_match")):
+            selected = [f for f in rows if f["check_id"] == check]
+            assert selected and all(f["reason"] == reason and f["refs"]["events"] for f in selected)
+        report = (out / f"report.{lang}.html").read_text(encoding="utf-8")
+        assert "DP-02" in report and "decision-" in report

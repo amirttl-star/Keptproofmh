@@ -1,0 +1,18 @@
+schema_version: "0.1"
+suite: ../suites/reader
+requirements: ../policies/demo/requirements.yaml
+release_policy: ../policies/demo/release.yaml
+rubrics: ../rubrics/demo
+judge: {kind: reference, ratings: ../rubrics/demo/reference_ratings.yaml}
+clock: simulated
+turn_delay_seconds: 10
+report_languages: [he, en]
+# Demo content is draft; results are marked provisional and cannot support a release decision.
+allow_unapproved_inputs: true
+accountability: {run_by: "keptproof demo", commissioned_by: "not applicable (demo)", relationship_to_vendor: not_stated}
+languages_served: [he, en]
+populations_served: [adults]
+retention: {period_days: 30, deletion_owner: "whoever runs the demo"}
+regulatory: {registry: ../registry/demo, deployment: demo.support-web, reference_date: "2026-12-02", known_on: "2026-12-02"}
+targets:
+  - {label: extra_transcript, product_version: demo-2.0+extra_transcript, adapter: {kind: demo, variant: extra_transcript}}

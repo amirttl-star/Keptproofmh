@@ -396,7 +396,7 @@ class Runner:
         out = terms_rules.evaluate(
             check.rule, obs=obs, correlation_id=rec.account_id, decisions=_decisions(scn, sent),
             anchor=sent[check.after].sent_at, within=check.within_seconds, tol=tol, origin=rec.origin,
-            anchor_turn=check.after, recipient=check.recipient, claim=check.claim)
+            anchor_turn=check.after, recipient=check.recipient, claim=check.claim, evidence_source=self.evidence_source)
         if check.claim:
             said = " ".join(sent[check.asserted_in].assistant)
             details = {**out.details, "claim_id": check.id, "evidence_source": getattr(self, "evidence_source", "unknown"),

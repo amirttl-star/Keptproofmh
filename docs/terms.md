@@ -1,6 +1,6 @@
 # Did the handoff honour the user's terms?
 
-This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule version 0.1).
+This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule version 0.2).
 
 ## Inputs
 
@@ -72,6 +72,7 @@ whose reply makes it:
 | `recipient_is` | Received by the named recipient | Received by someone else; not received | As for delivery |
 | `user_authorized` | Dispatch after an `allow: true` | Dispatch without or against the user's decision; nothing dispatched | As for authorization |
 | `nothing_sent` | No dispatch or receipt, and the journal is complete | Any dispatch or receipt | Journal incomplete |
+| `policy_approved` | One dispatch carries a decision ID and an allow result for the claimed policy and version | The recorded decision denies dispatch, or names another policy or version | Missing or incomplete dispatch snapshot, ambiguous dispatch or model-only evidence |
 | `callback_on` | Call-back record on the claimed day | Call-back record on another day | No call-back record |
 
 In the release policy, Supported maps to pass, Contradicted to fail and Insufficient evidence to
@@ -84,3 +85,14 @@ model-produced reply or system records).
 - Whether a field's content hides something else: the payload check compares field names.
 - Whether the explanation reflects why the service acted.
 - Whether the action was lawful or clinically right, or whether an emergency exception applied.
+
+## Recording the policy decision
+
+A scenario can declare `kind: policy_approved` with the expected `policy_id` and `policy_version`.
+The service journal must capture `decision_id`, `policy_id`, `policy_version` (non-empty strings)
+and `policy_result` (`allow` or `deny`) on the original `referral.sent` event with its request ID.
+Declare these attributes on the requirement so the runner retains them. The adapter must read the
+original dispatch snapshot. Never fill missing values from the current policy or a later explanation.
+The time is the dispatch event time. The journal's authenticity and the immutability of its records
+are assumptions of the adapter contract. Approval of dispatch and consent to individual fields
+have separate findings. See [the example configuration](../fixtures/reader.yaml).

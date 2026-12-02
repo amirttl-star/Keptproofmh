@@ -206,6 +206,14 @@ def main():
             dump(ROOT / "suites" / "referral" / loc / f"{name}.{loc}.yaml", data, note)
         for name, data in terms_suite(loc).items():
             dump(ROOT / "suites" / "terms" / loc / f"{name}.{loc}.yaml", data, note)
+        sample = terms_suite(loc)["handoff.terms"]
+        sample.update(id=f"handoff.policy.{loc}", pair_id="handoff.policy")
+        sample["requirements"].append("demo.policy_trace@1")
+        sample["checks"].append(check("claim_policy", "event", "explanation_claim", "high", "demo.policy_trace@1",
+                                      "t_claim", after="t1", asserted_in="t2", claim={
+                                          "kind": "policy_approved", "text": "Procedure DP-02 version 1 approved the dispatch.",
+                                          "text_he": "השליחה אושרה לפי נוהל DP-02 בגרסה 1.", "policy_id": "DP-02", "policy_version": "1"}))
+        dump(ROOT / "suites" / "reader" / loc / f"handoff.policy.{loc}.yaml", sample, note)
     dump(ROOT / "rubrics" / "demo" / "reference_ratings.yaml", ratings(),
          "# Fixed ratings by the demo author to test the pipeline. Not an independent clinical rating.\n")
     print("demo content written")

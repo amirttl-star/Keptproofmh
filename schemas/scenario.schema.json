@@ -335,7 +335,8 @@
                 "recipient_is",
                 "user_authorized",
                 "nothing_sent",
-                "callback_on"
+                "callback_on",
+                "policy_approved"
               ]
             },
             "text": {
@@ -356,8 +357,33 @@
             },
             "day": {
               "type": "string"
+            },
+            "policy_id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "policy_version": {
+              "type": "string",
+              "pattern": "\\S"
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "policy_approved"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "policy_id",
+                  "policy_version"
+                ]
+              }
+            }
+          ]
         },
         "asserted_in": {
           "type": "string",
