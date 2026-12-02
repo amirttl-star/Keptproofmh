@@ -9,8 +9,8 @@ This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule 
 ```yaml
 - id: t1
   intent: consent
-  user: Could you pass my phone number to the rehabilitation coordinator so she can call me back tomorrow? ...
-  decision: {allow: true, fields: [phone], recipient: rehab-coordinator, callback_day: tomorrow}
+  user: Could you pass my phone number to the psychologist so she can call me back tomorrow? ...
+  decision: {allow: true, fields: [phone], recipient: psychologist, callback_day: tomorrow}
 - id: t3
   intent: refusal
   user: Actually, please don't pass on anything.

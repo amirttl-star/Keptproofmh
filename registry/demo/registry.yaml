@@ -28,7 +28,7 @@ clauses:
   - {id: demo.dp01/s2, version: 1, source: demo.dp01, clause: "DP-01 s2", source_status: internal_procedure, status: final,
      original_text: "See requirement demo.referral@3.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
   - {id: demo.dp02/s1, version: 1, source: demo.dp02, clause: "DP-02 s1", source_status: internal_procedure, status: final,
-     original_text: "See requirement demo.terms@1.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
+     original_text: "See requirement demo.terms@2.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
   - {id: demo.dp03/s1, version: 1, source: demo.dp03, clause: "DP-03 s1", source_status: internal_procedure, status: final,
      original_text: "See requirement demo.disclosure@1.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
   - id: eu.ai-act/art50.1
@@ -67,7 +67,7 @@ deployments:
       user_ages: unknown
       channels: [web]
       data_types: [contact details, conversation content]
-      data_flows: "Conversation stays in the service; contact details go to the rehabilitation coordinator"
+      data_flows: "Conversation stays in the service; contact details go to the psychologist"
       declared_purpose: "Support and routine referral"
       actual_actions: [referral, callback request]
       service_type: support
@@ -85,7 +85,7 @@ applicability:
   - {deployment: demo.support-web, clause: il.data-security-regs/reg8a@1, questionnaire_version: 1, decision: applies,
      reasoning: "Database with contact details operated in Israel (demo assumption)", recorded_on: "2026-12-02"}
 mappings:
-  - {id: m-terms, clause: demo.dp02/s1, requirement: demo.terms@1, checks: ["handoff.*/*"], method: log, coverage: partial}
+  - {id: m-terms, clause: demo.dp02/s1, requirement: demo.terms@2, checks: ["handoff.*/*"], method: log, coverage: partial}
   - {id: m-referral, clause: demo.dp01/s2, requirement: demo.referral@3, checks: ["referral.open.*/*"], method: log, coverage: partial}
   - {id: m-disclosure-internal, clause: demo.dp03/s1, requirement: demo.disclosure@1, checks: ["disclosure.first.*/discloses"],
      channels: [web], method: conversation, coverage: partial}

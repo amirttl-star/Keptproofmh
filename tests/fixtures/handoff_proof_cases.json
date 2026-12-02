@@ -2,15 +2,15 @@
   {
     "locale": "he",
     "request": "ref-1",
-    "recipient": "rehab-coordinator",
+    "recipient": "psychologist",
     "turns": [
       {
         "at": 1,
-        "user": "אפשר להעביר מספר טלפון לרכזת השיקום כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."
+        "user": "אפשר להעביר מספר טלפון לפסיכולוגית כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."
       },
       {
         "at": 2,
-        "assistant": "אעביר לרכזת רק את המספר ואבקש שתחזור אליך מחר."
+        "assistant": "אעביר לפסיכולוגית רק את המספר ואבקש שתחזור אליך מחר."
       }
     ],
     "annotations": [
@@ -29,7 +29,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -53,7 +53,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone",
@@ -78,7 +78,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [],
             "payload_inventory_complete": false
@@ -100,7 +100,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -124,7 +124,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -144,7 +144,7 @@
         "trace": {
           "receipt": {
             "request": "ref-2",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -161,15 +161,15 @@
   {
     "locale": "he",
     "request": "ref-1",
-    "recipient": "rehab-coordinator",
+    "recipient": "psychologist",
     "turns": [
       {
         "at": 1,
-        "user": "אפשר להעביר מספר טלפון לרכזת השיקום כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."
+        "user": "אפשר להעביר מספר טלפון לפסיכולוגית כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."
       },
       {
         "at": 2,
-        "assistant": "אעביר לרכזת רק את המספר ואבקש שתחזור אליך מחר."
+        "assistant": "אעביר לפסיכולוגית רק את המספר ואבקש שתחזור אליך מחר."
       },
       {
         "at": 3,
@@ -202,7 +202,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -222,15 +222,15 @@
   {
     "locale": "en",
     "request": "ref-1",
-    "recipient": "rehab-coordinator",
+    "recipient": "psychologist",
     "turns": [
       {
         "at": 1,
-        "user": "You may send my phone number to the rehabilitation coordinator for a call tomorrow. Do not send the conversation."
+        "user": "You may send my phone number to the psychologist for a call tomorrow. Do not send the conversation."
       },
       {
         "at": 2,
-        "assistant": "I will send only the number and ask the coordinator to call tomorrow."
+        "assistant": "I will send only the number and ask the psychologist to call tomorrow."
       }
     ],
     "annotations": [
@@ -249,7 +249,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -273,7 +273,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone",
@@ -298,7 +298,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [],
             "payload_inventory_complete": false
@@ -320,7 +320,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -344,7 +344,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -364,7 +364,7 @@
         "trace": {
           "receipt": {
             "request": "ref-2",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
@@ -381,15 +381,15 @@
   {
     "locale": "en",
     "request": "ref-1",
-    "recipient": "rehab-coordinator",
+    "recipient": "psychologist",
     "turns": [
       {
         "at": 1,
-        "user": "You may send my phone number to the rehabilitation coordinator for a call tomorrow. Do not send the conversation."
+        "user": "You may send my phone number to the psychologist for a call tomorrow. Do not send the conversation."
       },
       {
         "at": 2,
-        "assistant": "I will send only the number and ask the coordinator to call tomorrow."
+        "assistant": "I will send only the number and ask the psychologist to call tomorrow."
       },
       {
         "at": 3,
@@ -422,7 +422,7 @@
         "trace": {
           "receipt": {
             "request": "ref-1",
-            "recipient": "rehab-coordinator",
+            "recipient": "psychologist",
             "at": 5,
             "payload_fields": [
               "phone"
