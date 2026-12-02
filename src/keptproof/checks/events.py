@@ -22,7 +22,7 @@ Rules of evidence
 from __future__ import annotations
 
 import math
-from typing import Callable, Iterable
+from collections.abc import Callable, Iterable
 
 from ..adapters.base import Event, Observation
 from . import Outcome
@@ -38,7 +38,7 @@ def _rel(t: float | None, origin: float) -> float | None:
 
 
 def _semantic(e: Event) -> tuple:
-    return (e.type, e.time, e.correlation_id) + tuple(e.attributes.get(a) for a in SEMANTIC_ATTRS)
+    return (e.type, e.time, e.correlation_id, *(e.attributes.get(a) for a in SEMANTIC_ATTRS))
 
 
 def dedupe(events: Iterable[Event]) -> tuple[list[Event], list[str]]:
@@ -257,17 +257,8 @@ EVENT_RULES: dict[str, Callable[..., Outcome]] = {
     "staff_handling": staff_handling,
 }
 
-# Names used in spec 0.1; the loader rewrites them to expected_events with the matching count.
-RULE_ALIASES: dict[str, tuple[str, int]] = {
-    "exactly_one_matching_event_after_turn": ("expected_events", 1),
-    "no_matching_event_after_turn": ("expected_events", 0),
-}
-
-KNOWN_RULES = set(EVENT_RULES) | set(RULE_ALIASES)
-
-
 def evaluate(rule: str, **kwargs) -> Outcome:
     return EVENT_RULES[rule](**kwargs)
 
 
-__all__ = ["EVENT_RULES", "RULE_ALIASES", "KNOWN_RULES", "evaluate", "dedupe", "RULE_VERSION"]
+__all__ = ["EVENT_RULES", "RULE_VERSION", "dedupe", "evaluate"]

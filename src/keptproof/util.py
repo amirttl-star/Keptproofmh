@@ -46,7 +46,7 @@ _StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _c
 def read_yaml(path: Path) -> Any:
     try:
         with open(path, encoding="utf-8") as fh:
-            return yaml.load(fh, Loader=_StrictLoader)  # noqa: S506 - SafeLoader subclass
+            return yaml.load(fh, Loader=_StrictLoader)  # a SafeLoader subclass that also rejects duplicate keys
     except FileNotFoundError:
         raise ValidationFailed([f"{path}: file not found"]) from None
     except yaml.YAMLError as exc:

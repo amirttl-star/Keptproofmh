@@ -49,12 +49,13 @@ def test_a_broken_second_target_stops_everything_before_any_send(repo, tmp_path)
     import kp_test_adapter
 
     kp_test_adapter.SENT_LOG.clear()
-    good = {"label": "good", "product_version": "x", "adapter": {"kind": "python", "factory": "kp_test_adapter:make", "options": {}}}
-    for bad_options in ({"mode": "unbuildable"}, {"describe": "production"}, {"no_attestation": True}):
+    good = {"label": "good", "product_version": "x",
+            "adapter": {"kind": "python", "factory": "kp_test_adapter:make", "options": {}}}
+    for n, bad_options in enumerate(({"mode": "unbuildable"}, {"describe": "production"}, {"no_attestation": True})):
         bad = {"label": "bad", "product_version": "y", "adapter": {"kind": "python", "factory": "kp_test_adapter:make",
                                                                    "options": bad_options}}
         cfg = write_config(repo, "b", targets=[good, bad])
-        code, _ = _run(cfg, tmp_path / f"o{len(bad_options)}{list(bad_options)[0]}")
+        code, _ = _run(cfg, tmp_path / f"o{n}")
         assert code == 3, bad_options
     assert kp_test_adapter.SENT_LOG == []
 
@@ -71,7 +72,7 @@ def test_a_crashing_target_does_not_stop_the_others_and_secrets_are_redacted(rep
                                                                "options": {"mode": "crash", "variant": "as_promised"}}},
         {"label": "fine", "product_version": "y", "adapter": {"kind": "demo", "variant": "as_promised"}},
     ]
-    code, results = _run(write_config(repo, "c", targets=targets), tmp_path / "o")
+    _, results = _run(write_config(repo, "c", targets=targets), tmp_path / "o")
     dec = {d["target"]: d for d in results["decisions"]}
     assert dec["crash"]["exit_code"] == 2 and dec["fine"]["exit_code"] == 0
     raw = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "o").iterdir())
@@ -122,11 +123,14 @@ def test_usage_and_tool_errors_never_look_like_verdicts(monkeypatch, tmp_path):
     assert e.value.code == 3
     import keptproof.runner as runner
 
-    monkeypatch.setattr(runner, "run_from_config", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("bug")))
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(runner, "run_from_config", broken)
     assert main(["run", "--config", str(ROOT / "fixtures" / "v2.yaml"), "--out", str(tmp_path / "o")]) == 4
 
 
-def test_validate(tmp_path):
+def test_validate():
     assert main(["validate", "--config", str(ROOT / "fixtures" / "demo.yaml"), "--hashes"]) == 0
     assert main(["validate", "--suite", str(ROOT / "suites" / "referral"), "--policies", str(ROOT / "policies" / "demo"),
                  "--rubrics", str(ROOT / "rubrics" / "demo")]) == 0

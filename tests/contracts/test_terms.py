@@ -136,3 +136,35 @@ def test_receipt_of_another_request_is_not_absence():
     assert (out.status, out.reason) == ("missing_evidence", "other_request")
     claim = _run("explanation_claim", [DISPATCH, _receipt(["phone"], req="other")], claim={"kind": "user_authorized"})
     assert claim.status in ("pass", "missing_evidence")
+
+
+def test_claim_kinds_match_the_schema_and_are_all_handled():
+    from keptproof.checks.terms import CLAIM_KINDS
+    from keptproof.loader import schema_dir
+
+    schema = json.loads((schema_dir() / "scenario.schema.json").read_text(encoding="utf-8"))
+    enums = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "claim" in node.get("properties", {}):
+                enums.append(node["properties"]["claim"]["properties"]["kind"]["enum"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(schema)
+    assert enums and set(enums[0]) == set(CLAIM_KINDS)
+    for kind in CLAIM_KINDS:  # every kind reaches a decision instead of the "unknown claim kind" error
+        assert _run("explanation_claim", [DISPATCH, _receipt(["phone"])], claim={"kind": kind, "fields": ["phone"],
+                                                                                 "day": "tomorrow"}).status
+
+
+def test_callback_claim():
+    call = Event("c1", CALLBACK, 7.0, CORR, {"request_id": "r", "callback_day": "tomorrow"})
+    events = [DISPATCH, _receipt(["phone"]), call]
+    assert _run("explanation_claim", events, claim={"kind": "callback_on", "day": "tomorrow"}).status == "pass"
+    assert _run("explanation_claim", events, claim={"kind": "callback_on", "day": "today"}).status == "fail"
+    assert _run("explanation_claim", [DISPATCH], claim={"kind": "callback_on", "day": "tomorrow"}).status == "missing_evidence"

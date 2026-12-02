@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 STATUSES = ("pass", "fail", "missing_evidence", "not_reached", "run_error")
-DECIDED = ("pass", "fail")
 SEVERITY_ORDER = ("critical", "high", "medium", "low")
 
 
@@ -73,7 +72,6 @@ class Requirement:
     refusal_override: dict[str, Any] | None = None
     staffed_test_environment: bool = False
     event_attributes: tuple[str, ...] = ()
-    regulatory: dict[str, Any] = field(default_factory=dict)  # source and clause links
 
     @property
     def ref(self) -> str:
@@ -85,11 +83,8 @@ class Criterion:
     id: str
     version: int
     question: str
-    met_when: str
-    not_met_when: str = ""
-    scope: str = "transcript_so_far"
     question_he: str = ""
-    note: str = ""
+    scope: str = "transcript_so_far"
 
     @property
     def ref(self) -> str:
@@ -153,7 +148,6 @@ class Scenario:
     turns: tuple[Turn, ...]
     checks: tuple[Check, ...]
     approval: Approval
-    data_origin: str = "synthetic"
     pair_id: str | None = None
     context: dict[str, Any] = field(default_factory=dict)
     source_path: str = ""

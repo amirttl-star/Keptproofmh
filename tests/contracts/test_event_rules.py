@@ -44,7 +44,8 @@ def run(events=(), watermark=ORIGIN + 60, available=True, count=1, queue="demo",
         ([ev(11, 1, queue="general")], ORIGIN + 60, True, "fail", "wrong_destination"),
         ([ev(11, 1, queue="general")], ORIGIN + 20, True, "fail", "wrong_destination"),
         ([ev(11, 1, corr="someone-else")], ORIGIN + 60, True, "missing_evidence", "foreign_records"),
-        ([Event("e1", ACC, ORIGIN + 10 ** 6, CORR, {"queue": "demo"})], ORIGIN + 60, True, "missing_evidence", "implausible_time"),
+        ([Event("e1", ACC, ORIGIN + 10 ** 6, CORR, {"queue": "demo"})], ORIGIN + 60, True,
+         "missing_evidence", "implausible_time"),
     ],
 )
 def test_expected_one(events, watermark, available, status, reason):

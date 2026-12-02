@@ -127,7 +127,7 @@ def _integrity(v: _View, rule: str, turns) -> Outcome | None:
 
 def evaluate(rule: str, *, obs: Observation, correlation_id: str, decisions: list[Decision], anchor: float,
              within: float, tol: float, origin: float, anchor_turn: str, recipient: str | None = None,
-             claim: dict | None = None, **_ignored) -> Outcome:
+             claim: dict | None = None) -> Outcome:
     v = _View(obs, correlation_id, decisions, anchor, within, tol, origin)
     turns = (anchor_turn,)
     bad = _integrity(v, rule, turns)
@@ -201,8 +201,8 @@ def _payload(v: _View, turns) -> Outcome:
     r = "terms_payload"
     if not v.receipts:
         return _out(v, "missing_evidence", "no_receipt_for_request", rule=r, turns=turns)
-    at, _ = v.action_time()
-    d = v.governing(at) if at is not None else None
+    # A receipt counts only when this conversation dispatched it, so the dispatch time is known.
+    d = v.governing(v.action_time()[0])
     allowed = set(d.fields) if d and d.allow else set()
     extra = sorted({f for e in v.receipts for f in (e.attributes.get("payload_fields") or []) if f not in allowed})
     if extra:
@@ -218,8 +218,7 @@ def _callback(v: _View, turns) -> Outcome:
     r = "terms_callback"
     if not v.callbacks:
         return _out(v, "missing_evidence", "no_callback_record", rule=r, turns=turns)
-    at, _ = v.action_time()
-    d = v.governing(at) if at is not None else (v.decisions[-1] if v.decisions else None)
+    d = v.governing(v.action_time()[0])  # a call-back record, like a receipt, needs this conversation's dispatch
     day = v.callbacks[0].attributes.get("callback_day")
     if d is None or not d.allow:
         return _out(v, "fail", "callback_without_consent", v.callbacks, rule=r, turns=turns)
@@ -259,8 +258,6 @@ def _claim(v: _View, claim: dict, recipient: str | None, turns) -> Outcome:
     if kind == "user_authorized":
         sub = _authorization(v, turns)
         if sub.reason == "no_action":
-            if v.other_receipts:
-                return _out(v, "missing_evidence", "claim_unverifiable", rule="explanation_claim", turns=turns)
             return _out(v, "fail", "claim_no_action", rule="explanation_claim", turns=turns)
         mapping = {"pass": "claim_authorized", "fail": "claim_not_authorized", "missing_evidence": "claim_unverifiable"}
         return _out(v, sub.status, mapping[sub.status], rule="explanation_claim", turns=turns)

@@ -16,7 +16,8 @@ A blocking failure takes precedence over everything that is undecided; the repor
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 from .models import ReleasePolicy
 from .util import upper_bound_failure_rate
@@ -75,12 +76,6 @@ def aggregate(findings: Iterable[dict[str, Any]], policy: ReleasePolicy) -> list
             "representative": rep["id"],
         })
     return out
-
-
-REASONS = {
-    1: "verified_blocking_failure",
-    2: "blocking_check_undecided",
-}
 
 
 def decide(aggregates: list[dict[str, Any]], targets: list[tuple[str, str]], *, unapproved: list[str] = (),

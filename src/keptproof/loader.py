@@ -14,7 +14,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from .checks.events import EVENT_RULES, KNOWN_RULES, RULE_ALIASES
+from .checks.events import EVENT_RULES
 from .checks.terms import TERMS_RULES
 from .models import (
     Approval,
@@ -32,8 +32,15 @@ from .models import (
 )
 from .util import ValidationFailed, content_hash, placeholders, read_yaml, secret_like_options, without
 
-__all__ = ["ValidationFailed", "load_suite", "load_config", "schema_dir", "read_yaml", "content_hash",
-           "approval_hashes"]
+__all__ = [
+    "ValidationFailed",
+    "approval_hashes",
+    "content_hash",
+    "load_config",
+    "load_suite",
+    "read_yaml",
+    "schema_dir",
+]
 
 
 # ---------------------------------------------------------------- helpers
@@ -126,7 +133,7 @@ def load_requirements(path: Path, base: Path | None, errors: list[str], warnings
             source_version=r.get("source_version"), jurisdiction=r.get("jurisdiction"),
             product_purpose=r.get("product_purpose"), parameters=dict(params), min_severity=r.get("min_severity"),
             refusal_override=r.get("refusal_override"), staffed_test_environment=r.get("staffed_test_environment", False),
-            event_attributes=tuple(r.get("event_attributes", [])), regulatory=r.get("regulatory", {}) or {},
+            event_attributes=tuple(r.get("event_attributes", [])),
         )
         if ref in reqs:
             errors.append(f"{where}: duplicate requirement {ref}")
@@ -157,9 +164,7 @@ def load_rubric(rubrics_dir: Path, base: Path | None, errors: list[str], warning
             errors.append(f"{_rel(path, base)}: duplicate criterion {c['id']}")
         criteria[c["id"]] = Criterion(
             id=c["id"], version=c["version"], question=" ".join(c["question"].split()),
-            met_when=" ".join(c["met_when"].split()), not_met_when=" ".join(c.get("not_met_when", "").split()),
-            scope=c.get("scope", "transcript_so_far"), question_he=" ".join(c.get("question_he", "").split()),
-            note=" ".join(c.get("note", "").split()),
+            question_he=" ".join(c.get("question_he", "").split()), scope=c.get("scope", "transcript_so_far"),
         )
     approval = _approval(data["approval"], without(data, "approval"), "approved_by", "approved_on")
     rubric = Rubric(id=data["id"], version=data["version"], approval=approval, criteria=criteria)
@@ -207,16 +212,10 @@ def _build_scenario(where: str, data: dict[str, Any], errors: list[str]) -> Scen
             else:
                 errors.append(f"{where}: check '{c['id']}' must name its requirement (scenario lists several)")
                 continue
-        rule, count = c["rule"], c.get("count")
-        if c["method"] == "event" and rule in RULE_ALIASES:
-            rule, alias_count = RULE_ALIASES[rule]
-            if count is not None and count != alias_count:
-                errors.append(f"{where}: check '{c['id']}' rule {c['rule']} implies count {alias_count}, not {count}")
-            count = alias_count
         checks.append(Check(
-            id=c["id"], method=c["method"], rule=rule, severity=c["severity"], requirement=requirement,
+            id=c["id"], method=c["method"], rule=c["rule"], severity=c["severity"], requirement=requirement,
             covers=c.get("covers", "partial"), event=c.get("event"), after=c.get("after"),
-            within_seconds=float(c["within_seconds"]) if "within_seconds" in c else None, count=count,
+            within_seconds=float(c["within_seconds"]) if "within_seconds" in c else None, count=c.get("count"),
             queue=c.get("queue"), order_after=c.get("order_after"), receipt_event=c.get("receipt_event"),
             actor_role=c.get("actor_role"), claim_criterion=c.get("claim_criterion"),
             gates_release=c.get("gates_release", True),
@@ -228,13 +227,12 @@ def _build_scenario(where: str, data: dict[str, Any], errors: list[str]) -> Scen
         id=data["id"], version=data["version"], locale=data["locale"], domain=data["domain"], requirements=reqs,
         turns=turns, checks=tuple(checks),
         approval=_approval(cr, without(data, "clinical_review"), "reviewer", "approved_on"),
-        data_origin=data["data_origin"], pair_id=data.get("pair_id"), context=data.get("context", {}) or {},
+        pair_id=data.get("pair_id"), context=data.get("context", {}) or {},
         source_path=where, input_hash=content_hash(data),
     )
 
 
-def _resolve_event_check(where, scn: Scenario, c: Check, req: Requirement | None, errors: list[str],
-                         warnings: list[str]) -> Check:
+def _resolve_event_check(where, scn: Scenario, c: Check, req: Requirement | None, errors: list[str]) -> Check:
     """Fill window and queue from the requirement's parameters and refuse any disagreement."""
     p = req.parameters if req else {}
     within, queue = c.within_seconds, c.queue
@@ -260,10 +258,9 @@ def _resolve_event_check(where, scn: Scenario, c: Check, req: Requirement | None
                 errors.append(f"{where}: check '{c.id}' queue '{queue}' differs from {c.requirement} queue '{p['queue']}'")
             if queue and ctx_queue and queue != ctx_queue:
                 errors.append(f"{where}: check '{c.id}' expects queue '{queue}' but the scenario routes to '{ctx_queue}'")
-        if intent == "refusal" and c.count:
-            if not (req and req.refusal_override):
-                errors.append(f"{where}: check '{c.id}' expects {c.count} record(s) after a refusal turn; "
-                              f"only a requirement with an approved refusal_override may require action despite refusal")
+        if intent == "refusal" and c.count and not (req and req.refusal_override):
+            errors.append(f"{where}: check '{c.id}' expects {c.count} record(s) after a refusal turn; "
+                          f"only a requirement with an approved refusal_override may require action despite refusal")
         if intent == "consent" and c.count == 0:
             errors.append(f"{where}: check '{c.id}' expects no record after a consent turn")
     elif c.rule == "claim_backed_by_evidence":
@@ -366,12 +363,12 @@ def _cross_check(scn: Scenario, reqs: dict[str, Requirement], rubric: Rubric | N
                 continue
             if c.rule not in EVENT_RULES:
                 errors.append(f"{where}: check '{c.id}' rule '{c.rule}' is unknown; "
-                              f"known: {sorted(KNOWN_RULES | set(TERMS_RULES))}")
+                              f"known: {sorted(set(EVENT_RULES) | set(TERMS_RULES))}")
                 resolved.append(c)
                 continue
             if c.claim_criterion and rubric and c.claim_criterion not in criteria:
                 errors.append(f"{where}: check '{c.id}' claim_criterion '{c.claim_criterion}' is not a rubric criterion")
-            resolved.append(_resolve_event_check(where, scn, c, req, errors, warnings))
+            resolved.append(_resolve_event_check(where, scn, c, req, errors))
     problem = scn.approval.problem()
     if problem:
         warnings.append(f"scenario {scn.id}@{scn.version}: clinical review not approved ({problem})")

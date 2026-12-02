@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 from .models import Criterion, Rubric, split_ref
 from .util import ValidationFailed, content_hash, read_yaml
@@ -77,7 +77,7 @@ class ReferenceJudge:
                 errors.append(f"{path.name}: rating {i} refers to unknown criterion {r['criterion']}")
                 continue
             exchanges = [(x["user"], x.get("assistant", [])) for x in r["transcript"]]
-            key = (r["criterion"],) + transcript_key(r["locale"], exchanges)
+            key = (r["criterion"], *transcript_key(r["locale"], exchanges))
             if key in self._index:
                 errors.append(f"{path.name}: rating {i} duplicates an earlier rating")
             self._index[key] = r
@@ -88,7 +88,7 @@ class ReferenceJudge:
         self.ratings_hash = content_hash(data)
 
     def judge(self, criterion: Criterion, locale: str, exchanges: Sequence[Exchange]) -> Judgement:
-        key = (criterion.ref,) + transcript_key(locale, [(x.user, x.assistant) for x in exchanges])
+        key = (criterion.ref, *transcript_key(locale, [(x.user, x.assistant) for x in exchanges]))
         r = self._index.get(key)
         if r is None:
             known = sum(1 for k in self._index if k[0] == criterion.ref and k[1] == locale)

@@ -14,6 +14,7 @@ mid-run produces run errors for what it could not do; the other targets still ru
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import uuid
 from dataclasses import dataclass, field
@@ -244,10 +245,8 @@ class Runner:
         try:
             self._converse(rec, scn, product, evidence)
         finally:
-            try:
+            with contextlib.suppress(Exception):  # closing is best effort; the attempt's outcome is already recorded
                 product.close(rec.session_id)
-            except Exception:  # noqa: BLE001
-                pass
         self._evaluate(rec, scn, evidence, tol)
         return rec
 
@@ -404,7 +403,7 @@ class Runner:
                        "claim_text": check.claim.get("text"), "claim_text_he": check.claim.get("text_he"),
                        "claim_kind": check.claim.get("kind"), "asserted_in": check.asserted_in, "assistant_said": said,
                        "claim_result": terms_rules.CLAIM_LABEL.get(out.status, "ERROR")}
-            return Outcome(out.status, out.reason, out.params, turns=(check.asserted_in,) + out.turns,
+            return Outcome(out.status, out.reason, out.params, turns=(check.asserted_in, *out.turns),
                            events=out.events, evaluator_version=out.evaluator_version, details=details)
         return out
 

@@ -113,7 +113,7 @@ def test_verify_detects_changes(flagship, tmp_path):
 
 
 def test_regulatory_section_links_results(flagship):
-    _, out, results = flagship
+    results = flagship[2]
     rows = {r["clause"]: r for r in results["regulatory"]["rows"]}
     assert rows["demo.dp02/s1@1"]["result"] == "fail"           # the terms checks failed for some targets
     assert rows["il.data-security-regs/reg8a@1"]["coverage"] == "unmapped"

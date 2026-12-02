@@ -153,6 +153,7 @@ _T = {  # key: (English, Hebrew)
     "informational": ("reported separately, does not gate release", "מדווח בנפרד, לא חוסם שחרור"),
     "unverified": ("unverified", "לא אומת"),
     "requirements": ("Requirements", "דרישות"), "source": ("Source", "מקור"), "owner": ("Owner", "בעלים"),
+    "jurisdiction": ("Jurisdiction", "תחום שיפוט"), "product_purpose": ("Product purpose", "ייעוד המוצר"),
     "applicability": ("Applicability", "תחולה"), "expected": ("Expected behaviour (source text, English)", "התנהגות מצופה (טקסט המקור, באנגלית)"),
     "evidence_required": ("Evidence required", "ראיות נדרשות"), "parameters": ("Parameters", "פרמטרים"),
     "regulatory": ("Requirements package and regulatory status", "חבילת דרישות ומעמד רגולטורי"),

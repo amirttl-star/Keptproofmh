@@ -6,6 +6,11 @@
   checks the version and tests the built wheel, and `docs/releasing.md`. Nothing is published yet.
 - CI builds the package and checks its PyPI description.
 - README: regulation added to the value proposition.
+- Cleanup with no change in results: removed the unreleased 0.1 rule-name aliases, requirement-level
+  regulatory links that duplicated the registry mappings, unused model fields, constants and
+  arguments, and dead branches in the terms rules; the report now shows each requirement's source
+  version, jurisdiction and product purpose, and the rubric question under each rubric check.
+  Lint (ruff) runs in CI. Removed the duplicate Apache licence copy and an orphaned quick-start page.
 
 ## 0.2.0a1 (2 December 2026): first public alpha
 

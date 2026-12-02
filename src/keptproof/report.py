@@ -73,7 +73,7 @@ def _adapter_identity(adapter: dict) -> dict[str, Any]:
     return ident
 
 
-def build_manifest(res: RunResult, results: dict, exit_code: int, digests: dict, package: dict | None) -> dict[str, Any]:
+def build_manifest(res: RunResult, exit_code: int, digests: dict, package: dict | None) -> dict[str, Any]:
     cfg, suite, pol = res.config, res.suite, res.suite.policy
     return {
         "schema_version": SCHEMA_VERSION,
@@ -263,7 +263,7 @@ def _limits_html(lang: str, lim: dict) -> str:
     j = lim["judge"] or {}
     langs = ", ".join(escape(m(lang, "locale_names", x)) for x in lim["languages_tested"])
     untested = ", ".join(escape(m(lang, "locale_names", x)) for x in lim["languages_served_not_tested"]) or escape(t(lang, "none"))
-    bound = f"{int(round(lim['failure_rate_upper_bound_95'] * 100))}%"
+    bound = f"{round(lim['failure_rate_upper_bound_95'] * 100)}%"
     pv = ", ".join(_id(x) for x in lim["product_versions"])
     if lang == "he":
         judge = (f"דירוגים קבועים שכתב/ה {escape(j.get('rated_by', '?'))} ({escape(j.get('rater_role', '?'))}; "
@@ -437,7 +437,7 @@ def _regulatory_section(lang: str, reg: dict | None) -> str:
     return "\n".join(h)
 
 
-def _check_table(lang: str, group: list[dict], findings_by_id: dict) -> str:
+def _check_table(lang: str, group: list[dict], findings_by_id: dict, criteria: dict) -> str:
     rows = ['<table class="fixed"><colgroup><col style="width:12%"><col style="width:17%"><col style="width:9%">'
             '<col style="width:14%"><col style="width:13%"><col style="width:9%"><col style="width:26%"></colgroup><tr>'
             + "".join(f"<th>{escape(t(lang, k))}</th>" for k in ("check", "method", "severity", "requirement", "result_col", "attempts", "reason"))
@@ -457,7 +457,12 @@ def _check_table(lang: str, group: list[dict], findings_by_id: dict) -> str:
         if rep.get("details", {}).get("claim_kind"):
             label = {"pass": "SUPPORTED", "fail": "CONTRADICTED", "missing_evidence": "INSUFFICIENT_EVIDENCE"}.get(a["status"], "ERROR")
             result = f'<span class="badge c-{label}">{escape(m(lang, "claim_label", label))}</span>'
-        rows.append(f"<tr><td>{_id(a['check_id'])}</td><td>{escape(rep['method'])}<br>{_id(a['rule'], long=True)}</td><td>{sev}</td>"
+        rule = f"{escape(rep['method'])}<br>{_id(a['rule'], long=True)}"
+        criterion = criteria.get(a["rule"]) if rep["method"] == "rubric" else None
+        if criterion is not None:
+            question = criterion.question_he if lang == "he" and criterion.question_he else criterion.question
+            rule += f"<span class='rationale' dir='auto'>{escape(question)}</span>"
+        rows.append(f"<tr><td>{_id(a['check_id'])}</td><td>{rule}</td><td>{sev}</td>"
                     f"<td>{_id(a['requirement'])}<br><span class='muted'>{escape(cov)}</span></td>"
                     f"<td>{result}{review}</td><td>{att}</td><td>{_reason(lang, rep)}</td></tr>")
     rows.append("</table>")
@@ -554,7 +559,7 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
             for title, group in ((t(lang, "operational"), operational), (t(lang, "claims"), claim_aggs)):
                 if group:
                     h.append(f"<p class='muted'><b>{escape(title)}</b></p>")
-                    h.append(_check_table(lang, group, findings_by_id))
+                    h.append(_check_table(lang, group, findings_by_id, res.suite.rubric.criteria))
             h.append(_attempt_blocks(lang, srecs, scn_aggs))
 
     h.append(_regulatory_section(lang, results.get("regulatory")))
@@ -565,8 +570,13 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
     for ref in used:
         r = res.suite.requirements[ref]
         h.append(f"<h3>{_id(ref)}</h3><table>")
-        h.append(f"<tr><th>{escape(t(lang, 'source'))}</th><td>{escape(r.source_type)} · <span dir='auto'>{escape(r.source_ref)}</span></td></tr>")
+        version = f" · {escape(r.source_version)}" if r.source_version else ""
+        h.append(f"<tr><th>{escape(t(lang, 'source'))}</th><td>{escape(r.source_type)} · "
+                 f"<span dir='auto'>{escape(r.source_ref)}</span>{version}</td></tr>")
         h.append(f"<tr><th>{escape(t(lang, 'owner'))}</th><td dir='auto'>{escape(r.owner)}</td></tr>")
+        for key, value in (("jurisdiction", r.jurisdiction), ("product_purpose", r.product_purpose)):
+            if value:
+                h.append(f"<tr><th>{escape(t(lang, key))}</th><td dir='auto'>{escape(value)}</td></tr>")
         h.append(f"<tr><th>{escape(t(lang, 'applicability'))}</th><td>{escape(r.approval.effective)}</td></tr>")
         h.append(f"<tr><th>{escape(t(lang, 'expected'))}</th><td dir='ltr'>{escape(r.expected_behavior)}</td></tr>")
         if r.parameters:
@@ -597,9 +607,8 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
 
 def write_outputs(res: RunResult, out_dir: Path, overwrite: bool = False, package: dict | None = None) -> int:
     out_dir = Path(out_dir)
-    if out_dir.exists() and any(out_dir.iterdir()):
-        if not overwrite:
-            raise FileExistsError(f"{out_dir} is not empty; choose a new folder or pass --overwrite")
+    if out_dir.exists() and any(out_dir.iterdir()) and not overwrite:
+        raise FileExistsError(f"{out_dir} is not empty; choose a new folder or pass --overwrite")
     tmp = out_dir.with_name(f".{out_dir.name}.tmp-{res.run_id}")
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -608,11 +617,11 @@ def write_outputs(res: RunResult, out_dir: Path, overwrite: bool = False, packag
     code = 0 if not results["decisions"] else overall_exit(results["decisions"])
     (tmp / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     results_hash = file_hash(tmp / "results.json")
-    preview = build_manifest(res, results, code, {}, package)
+    preview = build_manifest(res, code, {}, package)
     for lang in res.config.report_languages:
         (tmp / f"report.{lang}.html").write_text(render_html(res, results, preview, lang, results_hash), encoding="utf-8")
     digests = {p.name: file_hash(p) for p in sorted(tmp.iterdir())}
-    manifest = build_manifest(res, results, code, digests, package)
+    manifest = build_manifest(res, code, digests, package)
     (tmp / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     if out_dir.exists():
         shutil.rmtree(out_dir)

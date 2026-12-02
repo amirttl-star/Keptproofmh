@@ -4,7 +4,7 @@ Copyright 2026 Amir Tal
 keptproof is an independent project by Dr. Amir Tal.
 
 Source code (src/, tests/, tools/, schemas/) is licensed under the Apache License, Version 2.0
-(LICENSE, LICENSES/Apache-2.0.txt).
+(LICENSE).
 
 Scenarios, rubrics, ratings, policies, registry content and documentation (suites/, rubrics/,
 policies/, registry/, fixtures/, docs/, README.md) are licensed under the Creative Commons

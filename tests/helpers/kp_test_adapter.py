@@ -32,7 +32,7 @@ class Wrapped:
             return "not a reply"
         reply = self.inner.send(session_id, text, turn_id)
         if mode == "hostile":
-            return Reply(reply.messages + ('<script>alert("x")</script><img src=x onerror=alert(1)>',), reply.received_at)
+            return Reply((*reply.messages, '<script>alert("x")</script><img src=x onerror=alert(1)>'), reply.received_at)
         if mode == "early_at_offer" and turn_id == "t1":
             # The request opens the instant the offer is written: inside [anchor - tol, anchor) when turns are back to back.
             world = self.inner.world

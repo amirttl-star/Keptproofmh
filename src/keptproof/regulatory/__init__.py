@@ -25,14 +25,22 @@ import datetime as dt
 import json
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from ..util import without, ValidationFailed, content_hash, read_yaml
+from ..util import ValidationFailed, content_hash, read_yaml, without
 
-__all__ = ["Registry", "load_registry", "select_package", "ingest_text", "fetch_source", "open_tasks",
-           "record_fetch_failure"]
+__all__ = [
+    "Registry",
+    "fetch_source",
+    "ingest_text",
+    "load_registry",
+    "open_tasks",
+    "record_fetch_failure",
+    "select_package",
+]
 
 _HEADING = re.compile(r"^\s*(Article|Art\.|Section|§|סעיף|תקנה|Rule|Part)\s*[\w().\-]+", re.IGNORECASE)
 
@@ -209,9 +217,8 @@ def link_results(package: dict, aggregates: list[dict]) -> list[dict]:
     """Attach test results to each package entry via its mappings (scenario/check patterns)."""
     rows = []
     for e in package["entries"]:
-        results, methods, coverage = [], set(), "unmapped"
+        results, coverage = [], "unmapped"
         for m in e["mappings"]:
-            methods.add(m["method"])
             if m["coverage"] == "full" or (m["coverage"] == "partial" and coverage == "unmapped"):
                 coverage = m["coverage"]
             for pattern in m["checks"]:
@@ -404,8 +411,8 @@ def fetch_source(reg: Registry, source_id: str, http_get: Callable[[str], str] |
     if http_get is None:
         import urllib.request
 
-        def http_get(u: str) -> str:  # noqa: E306
-            with urllib.request.urlopen(u, timeout=30) as r:  # noqa: S310 - fixed https host
+        def http_get(u: str) -> str:
+            with urllib.request.urlopen(u, timeout=30) as r:  # fixed https host built above
                 return r.read().decode("utf-8")
     try:
         payload = json.loads(http_get(url))

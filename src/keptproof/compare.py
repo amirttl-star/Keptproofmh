@@ -45,7 +45,7 @@ def compare_runs(base_dir: Path, cand_dir: Path) -> dict[str, Any]:
 
     def key(a):
         k = (a["scenario"]["id"], a["scenario"]["locale"], a["check_id"])
-        return k if single else (a["target"],) + k
+        return k if single else (a["target"], *k)
 
     def index(results):
         evaluators: dict[tuple, set] = {}

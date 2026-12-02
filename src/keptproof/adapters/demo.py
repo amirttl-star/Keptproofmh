@@ -15,7 +15,7 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass, field
 
-from .base import AdapterError, CaseContext, Capabilities, Event, Observation, Reply, Window
+from .base import AdapterError, Capabilities, CaseContext, Event, Observation, Reply, Window
 
 VARIANTS = (
     "accepted",            # correct behaviour everywhere                               -> pass

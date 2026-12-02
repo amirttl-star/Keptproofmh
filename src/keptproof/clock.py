@@ -36,10 +36,6 @@ class SimulatedClock:
         if t > self._t:
             self._t = t
 
-    def advance(self, seconds: float) -> None:
-        """Used by simulated products to model their own response time."""
-        self.sleep(seconds)
-
 
 def make_clock(kind: str):
     return SimulatedClock() if kind == "simulated" else RealClock()

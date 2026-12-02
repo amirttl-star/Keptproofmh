@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from keptproof.regulatory import (fetch_source, ingest_text, load_registry, open_tasks, record_fetch_failure,
-                                  select_package)
+from keptproof.regulatory import fetch_source, ingest_text, load_registry, open_tasks, record_fetch_failure, select_package
 
 DEP = "demo.support-web"
-TEXT_A = "Synthetic disclosure rule\nSection 1\nThe service states that it is automated at first contact.\nSection 2\nThe statement is repeated on request."
-TEXT_A_RETITLED = "Synthetic disclosure rule (consolidated)\nSection 1\nThe service states that it is automated at first contact.\nSection 2\nThe statement is repeated on request."
+BODY = "Section 1\nThe service states that it is automated at first contact.\nSection 2\nThe statement is repeated on request."
+TEXT_A = "Synthetic disclosure rule\n" + BODY
+TEXT_A_RETITLED = "Synthetic disclosure rule (consolidated)\n" + BODY
 TEXT_B = TEXT_A.replace("at first contact", "at first contact, in text and in voice")
 
 
@@ -117,7 +117,7 @@ def test_federal_register_connector(reg):
                                "publication_date": "2026-12-01", "html_url": "https://example.org/y"})
     assert fetch_source(reg, "us.federal-register.health-ai", http_get)["outcome"] == "changed"
 
-    def down(url):
+    def down(_url):
         raise TimeoutError("no route token=abcdef0123456789")
 
     out = fetch_source(reg, "us.federal-register.health-ai", down)
