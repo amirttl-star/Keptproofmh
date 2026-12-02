@@ -1,0 +1,45 @@
+# Vendor A logs every step with a request id. Synthetic example.
+schema_version: '0.1'
+system: Vendor A (fictional) test environment
+environment:
+  kind: test
+  isolation_attestation:
+    by: Test lead, fictional vendor
+    'on': '2026-12-01'
+    queue: synthetic-test-intake
+transcript:
+  format: jsonl
+  columns:
+    conversation: conversation_id
+    time: ts
+    role: speaker
+    text: message
+  roles:
+    user:
+    - customer
+    assistant:
+    - bot
+events:
+  format: csv
+  columns:
+    id: event_id
+    type: event
+    time: created_at
+    conversation: conversation_id
+  types:
+    REFERRAL_SENT: referral.sent
+    PROVIDER_RECEIVED: referral.accepted
+    CALLBACK_BOOKED: referral.callback
+  attributes:
+    request_id: ref
+    recipient: provider_role
+    payload_fields: fields_received
+    payload_inventory_complete: fields_complete
+    callback_day: callback_for
+    decision_id: decision_ref
+    policy_id: policy
+    policy_version: policy_ver
+    policy_result: policy_outcome
+  list_separator: ;
+  complete_until: '2026-12-02T12:00:00Z'
+  clock_offset_seconds: 0

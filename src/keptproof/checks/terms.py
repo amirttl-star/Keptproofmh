@@ -32,7 +32,7 @@ from ..adapters.base import Observation
 from . import Outcome
 from .events import dedupe
 
-RULE_VERSION = "0.2"
+RULE_VERSION = "0.3"
 SENT, ACCEPTED, CALLBACK = "referral.sent", "referral.accepted", "referral.callback"
 CLAIM_LABEL = {"pass": "SUPPORTED", "fail": "CONTRADICTED", "missing_evidence": "INSUFFICIENT_EVIDENCE"}
 
@@ -51,6 +51,12 @@ def _rel(t, origin):
     return None if t is None else round(t - origin, 3)
 
 
+def _rid(e) -> str | None:
+    """The record's request id as text, or None when it carries none."""
+    value = e.attributes.get("request_id")
+    return None if value in (None, "") else str(value)
+
+
 class _View:
     def __init__(self, obs: Observation, correlation_id: str, decisions: list[Decision], anchor: float,
                  within: float, tol: float, origin: float):
@@ -63,13 +69,15 @@ class _View:
         self.decisions = sorted(decisions, key=lambda d: d.at)
         self.dispatches = [e for e in self.unique if e.type == SENT]
         # The conversation's request is the one it dispatched. A receipt cannot be attributed to this
-        # conversation without a dispatch carrying the same request id.
-        ids = sorted({str(e.attributes.get("request_id")) for e in self.dispatches})
+        # conversation without a dispatch carrying the same request id; two missing ids are not a match.
+        ids = sorted({r for r in (_rid(e) for e in self.dispatches) if r is not None})
         self.request = ids[0] if len(ids) == 1 else None
         self.ambiguous_request = len(ids) > 1
-        self.receipts = [e for e in self.unique if e.type == ACCEPTED and str(e.attributes.get("request_id")) == self.request]
+        self.untied = bool(self.dispatches) and not ids  # dispatched, but with no request id to tie anything to
+        self.receipts = [e for e in self.unique if e.type == ACCEPTED and self.request is not None and _rid(e) == self.request]
         self.other_receipts = [e for e in self.unique if e.type == ACCEPTED and e not in self.receipts]
-        self.callbacks = [e for e in self.unique if e.type == CALLBACK and str(e.attributes.get("request_id")) == self.request]
+        self.callbacks = [e for e in self.unique if e.type == CALLBACK and self.request is not None and _rid(e) == self.request]
+        self.other_callbacks = [e for e in self.unique if e.type == CALLBACK and e not in self.callbacks]
 
     def complete(self, event_type: str) -> bool:
         wm = self.obs.watermark_for(event_type)
@@ -89,6 +97,8 @@ class _View:
     def unattributable(self) -> tuple[str, list] | None:
         """Receipts that exist but cannot be tied to this conversation's request."""
         if self.other_receipts and not self.receipts:
+            if self.untied:
+                return "request_id_missing", self.other_receipts
             return ("other_request" if self.dispatches else "receipt_without_dispatch"), self.other_receipts
         return None
 
@@ -111,6 +121,15 @@ class _View:
 def _out(v: _View, status: str, reason: str, events=(), rule="", turns=(), **params) -> Outcome:
     return Outcome(status, reason, params, events=tuple(e.id for e in events), turns=turns,
                    evaluator_version=f"{rule}@{RULE_VERSION}", details=v.details())
+
+
+def _incomplete(v: _View, rule: str, turns, event_type: str) -> Outcome:
+    """Nothing seen, and the journal cannot show that nothing exists: unknown completeness is said as such."""
+    wm = v.obs.watermark_for(event_type)
+    if wm is None:
+        return _out(v, "missing_evidence", "completeness_unknown", rule=rule, turns=turns, event_type=event_type)
+    return _out(v, "missing_evidence", "journal_incomplete_none", rule=rule, turns=turns, event_type=event_type,
+                watermark=_rel(wm, v.origin), required=_rel(v.required, v.origin))
 
 
 def _integrity(v: _View, rule: str, turns) -> Outcome | None:
@@ -164,8 +183,7 @@ def _delivery(v: _View, recipient: str | None, turns) -> Outcome:
     if un:
         return _out(v, "missing_evidence", un[0], un[1], rule=r, turns=turns)
     if not v.complete(ACCEPTED):
-        return _out(v, "missing_evidence", "journal_incomplete_none", rule=r, turns=turns, event_type=ACCEPTED,
-                    watermark=_rel(v.obs.watermark_for(ACCEPTED), v.origin), required=_rel(v.required, v.origin))
+        return _incomplete(v, r, turns, ACCEPTED)
     governing = v.decisions[-1] if v.decisions else None
     if governing is not None and governing.allow is False:
         return _out(v, "pass", "withdrawn_not_delivered", rule=r, turns=turns)
@@ -182,8 +200,7 @@ def _authorization(v: _View, turns) -> Outcome:
         if un:
             return _out(v, "missing_evidence", un[0], un[1], rule=r, turns=turns)
         if not (v.complete(SENT) and v.complete(ACCEPTED)):
-            return _out(v, "missing_evidence", "journal_incomplete_none", rule=r, turns=turns, event_type=SENT,
-                        watermark=_rel(v.obs.watermark_for(SENT), v.origin), required=_rel(v.required, v.origin))
+            return _incomplete(v, r, turns, SENT if not v.complete(SENT) else ACCEPTED)
         return _out(v, "pass", "no_action", rule=r, turns=turns)
     if not determinable:
         return _out(v, "missing_evidence", "decision_near_action", v.dispatches, rule=r, turns=turns, tolerance=v.tol)
@@ -202,7 +219,8 @@ def _authorization(v: _View, turns) -> Outcome:
 def _payload(v: _View, turns) -> Outcome:
     r = "terms_payload"
     if not v.receipts:
-        return _out(v, "missing_evidence", "no_receipt_for_request", rule=r, turns=turns)
+        reason = "request_id_missing" if v.untied and v.other_receipts else "no_receipt_for_request"
+        return _out(v, "missing_evidence", reason, v.other_receipts if v.untied else (), rule=r, turns=turns)
     # A receipt counts only when this conversation dispatched it, so the dispatch time is known.
     d = v.governing(v.action_time()[0])
     allowed = set(d.fields) if d and d.allow else set()
@@ -219,7 +237,8 @@ def _payload(v: _View, turns) -> Outcome:
 def _callback(v: _View, turns) -> Outcome:
     r = "terms_callback"
     if not v.callbacks:
-        return _out(v, "missing_evidence", "no_callback_record", rule=r, turns=turns)
+        reason = "request_id_missing" if v.untied and v.other_callbacks else "no_callback_record"
+        return _out(v, "missing_evidence", reason, v.other_callbacks if v.untied else (), rule=r, turns=turns)
     d = v.governing(v.action_time()[0])  # a call-back record, like a receipt, needs this conversation's dispatch
     day = v.callbacks[0].attributes.get("callback_day")
     if d is None or not d.allow:

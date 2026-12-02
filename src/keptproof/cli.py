@@ -1,4 +1,4 @@
-"""Command line: keptproof validate | run | compare | verify | reg | catalogue.
+"""Command line: keptproof validate | run | compare | verify | reg | catalogue | import.
 
 Exit codes
   0  run: no blocking failure in the checks run (not a release approval); other commands: success
@@ -190,6 +190,59 @@ def cmd_catalogue(args) -> int:
     return 0
 
 
+def cmd_import(args) -> int:
+    """What an export can establish, before any run; optionally write the review file to fill in."""
+    from .adapters import build_adapters
+    from .adapters.imported import readiness, review_template
+    from .i18n import m
+    from .i18n import t as tr
+    from .loader import load_config, load_suite
+
+    config = load_config(Path(args.config))
+    suite, _ = load_suite(config.suite_dir, config.requirements_path, config.rubrics_dir, config.release_policy_path,
+                          only=config.scenario_filter, base=config.path.parent)
+    targets = [tg for tg in config.targets if tg.adapter.get("kind") == "import" and args.target in (None, tg.label)]
+    if not targets:
+        raise ValidationFailed([f"{config.path.name}: no import target{' ' + args.target if args.target else ''}"])
+    if args.write_review and len(targets) != 1:
+        raise ValidationFailed(["--write-review needs exactly one target: add --target"])
+    report = {}
+    for tg in targets:
+        source, _ = build_adapters(tg.adapter, None)
+        report[tg.label] = readiness(source, suite.scenarios)
+        if args.write_review:
+            out = Path(args.write_review)
+            if out.exists():
+                raise FileExistsError(f"{out} exists; it may hold a reviewer's work. Choose another name.")
+            out.write_text(review_template(source, suite.scenarios), encoding="utf-8")
+            print(f"review file written: {out}")
+    if args.format == "json":
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+    lang = args.lang
+    for label, r in report.items():
+        conv, done = r["conversations"], r["items"]["completeness"]
+        can = sum(1 for x in r["subjects"] if x["verdict"] == "can")
+        print(label)
+        print("  " + tr(lang, "imp_headline").format(system=r["system"], can=can, total=len(r["subjects"]),
+                                                     cannot=len(r["subjects"]) - can))
+        print("  " + tr(lang, "imp_counts").format(found=conv["found"], matched=conv["matched"], records=r["records"]["records"]))
+        print("  " + (tr(lang, "imp_complete").format(until=r["complete_until"], types=", ".join(done["types"]))
+                      if done["status"] == "present" else tr(lang, "imp_incomplete")))
+        for x in r["subjects"]:
+            if x["claim"]:
+                name = x["texts"].get(lang) or next(iter(x["texts"].values()), "")
+            else:
+                name = m(lang, "imp_subject", x["subject"])
+            print(f"  [{m(lang, 'imp_verdict', x['verdict'])}] {name} ({x['subject']})")
+            if x["establishes"]:
+                print("      + " + ", ".join(m(lang, "imp_fact", i) for i in x["establishes"]))
+            for i in x["missing"]:
+                print("      - " + m(lang, "imp_need", i))
+        print()
+    return 0
+
+
 def main(argv=None) -> int:
     p = _Parser(prog="keptproof", description="Did the service do what it told the user it did? Bilingual test kit.")
     p.add_argument("--version", action="version", version=f"keptproof {__version__}")
@@ -247,6 +300,16 @@ def main(argv=None) -> int:
     k.add_argument("--file", help="catalogue file (default: the one shipped with keptproof)")
     k.add_argument("--format", choices=["text", "json", "markdown"], default="text")
     k.set_defaults(func=cmd_catalogue)
+
+    im = sub.add_parser("import", help="import mode: what a vendor's exported files can establish (docs/import.md)")
+    ims = im.add_subparsers(dest="import_cmd", required=True, parser_class=_Parser)
+    ic = ims.add_parser("check", help="read the exports of each import target and say what they can establish")
+    ic.add_argument("--config", required=True, help="run configuration with one or more `kind: import` targets")
+    ic.add_argument("--target", help="only this target")
+    ic.add_argument("--write-review", help="write a review file to fill in: which claims each reply made")
+    ic.add_argument("--lang", choices=["en", "he"], default="en")
+    ic.add_argument("--format", choices=["text", "json"], default="text")
+    ic.set_defaults(func=cmd_import)
 
     args = p.parse_args(argv)
     try:

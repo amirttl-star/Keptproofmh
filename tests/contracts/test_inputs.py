@@ -162,7 +162,7 @@ def test_every_reason_is_translated_and_every_emitted_reason_is_known():
         assert en.strip() and he.strip(), code
         assert set(re.findall(r"{(\w+)}", en)) == set(re.findall(r"{(\w+)}", he)), code
     emitted = set()
-    for p in [*(SRC / "checks").glob("*.py"), SRC / "runner.py"]:
+    for p in [*(SRC / "checks").glob("*.py"), SRC / "runner.py", SRC / "adapters" / "imported.py"]:
         text = p.read_text(encoding="utf-8")
         emitted |= set(re.findall(r'_out\(v, "[a-z_]+", "([a-z_]+)"', text))
         emitted |= set(re.findall(r'Outcome\("[a-z_]+", "([a-z_]+)"', text))

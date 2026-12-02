@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:import_mapping.schema.json",
+  "title": "How a system's exported transcript and event log map to keptproof (import mode)",
+  "type": "object",
+  "required": ["schema_version", "system", "environment", "transcript", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "system": {"type": "string", "minLength": 2, "description": "Name of the system and environment the files come from"},
+    "environment": {
+      "type": "object",
+      "required": ["kind", "isolation_attestation"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "test", "description": "Files must come from a test environment with synthetic users only"},
+        "isolation_attestation": {
+          "type": "object",
+          "required": ["by", "on", "queue"],
+          "additionalProperties": false,
+          "properties": {"by": {"type": "string", "minLength": 2}, "on": {"type": "string"}, "queue": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "time_zone": {"type": "string", "pattern": "^[+-]\\d{2}:\\d{2}$", "description": "UTC offset for times written without one"},
+    "transcript": {
+      "type": "object",
+      "required": ["columns", "roles"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"enum": ["jsonl", "json", "csv"]},
+        "columns": {
+          "type": "object",
+          "required": ["conversation", "time", "role", "text"],
+          "additionalProperties": false,
+          "properties": {"conversation": {"type": "string"}, "time": {"type": "string"}, "role": {"type": "string"}, "text": {"type": "string"}}
+        },
+        "roles": {
+          "type": "object",
+          "required": ["user", "assistant"],
+          "additionalProperties": false,
+          "properties": {
+            "user": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+            "assistant": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "required": ["columns", "types"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"enum": ["csv", "jsonl", "json"]},
+        "columns": {
+          "type": "object",
+          "required": ["type", "time", "conversation"],
+          "additionalProperties": false,
+          "properties": {
+            "id": {"type": "string", "description": "Record id; if absent, a stable id is derived from the row"},
+            "type": {"type": "string"}, "time": {"type": "string"},
+            "conversation": {"type": "string", "description": "The conversation or synthetic account id, as in the transcript"}
+          }
+        },
+        "types": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Your event name -> keptproof record type. Unlisted names are ignored and counted.",
+          "additionalProperties": {"enum": ["referral.sent", "referral.accepted", "referral.callback"]}
+        },
+        "attributes": {
+          "type": "object",
+          "description": "keptproof attribute -> your column",
+          "additionalProperties": false,
+          "properties": {
+            "request_id": {"type": "string"}, "recipient": {"type": "string"}, "payload_fields": {"type": "string"},
+            "payload_inventory_complete": {"type": "string"}, "callback_day": {"type": "string"},
+            "decision_id": {"type": "string"}, "policy_id": {"type": "string"}, "policy_version": {"type": "string"},
+            "policy_result": {"type": "string"}
+          }
+        },
+        "list_separator": {"type": "string", "minLength": 1},
+        "complete_until": {
+          "type": ["string", "number"],
+          "description": "The export holds every record of the mapped types up to this time. Omit if unknown: absence is then never concluded."
+        },
+        "clock_offset_seconds": {"type": "number", "description": "Event-log clock minus transcript clock, if known"}
+      }
+    }
+  }
+}

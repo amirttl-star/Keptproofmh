@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 @pytest.fixture
 def repo(tmp_path):
     """A private copy of the demo content, so tests can change inputs without touching the repo."""
-    for name in ("suites", "policies", "rubrics", "registry", "fixtures"):
+    for name in ("suites", "policies", "rubrics", "registry", "fixtures", "examples"):
         shutil.copytree(ROOT / name, tmp_path / name)
     return tmp_path
 

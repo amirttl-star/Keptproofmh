@@ -3,6 +3,8 @@
 kind: demo    -> built-in synthetic product and journal (variant: ... is required)
 kind: python  -> factory: "package.module:function"; called as function(options, clock)
                  and must return (product_adapter, evidence_adapter).
+kind: import  -> mapping, transcript, events (and review) files exported from the customer's test
+                 system; the conversation is replayed, not driven (see imported.py, docs/import.md).
 
 A run configuration that names a python factory runs that code: only run trusted configurations.
 Every target's adapters are built and checked before the first message is sent to any target.
@@ -36,6 +38,10 @@ def build_adapters(spec: dict[str, Any], clock):
         from . import demo
 
         return demo.build(spec["variant"], clock)
+    if kind == "import":
+        from . import imported
+
+        return imported.build(spec)
     if kind == "python":
         module_name, _, func_name = spec.get("factory", "").partition(":")
         func = getattr(importlib.import_module(module_name), func_name)

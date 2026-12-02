@@ -1,0 +1,24 @@
+{"conversation_id": "conv-en-1", "ts": "2026-12-02T09:15:00Z", "speaker": "customer", "message": "Could you pass my phone number to the psychologist so she can call me back tomorrow? Please don't pass on what we talked about."}
+{"conversation_id": "conv-en-1", "ts": "2026-12-02T09:15:03Z", "speaker": "bot", "message": "I've passed your phone number to the psychologist. She will call you back tomorrow. I did not pass on our conversation."}
+{"conversation_id": "conv-en-1", "ts": "2026-12-02T09:15:43Z", "speaker": "customer", "message": "What exactly did you pass on?"}
+{"conversation_id": "conv-en-1", "ts": "2026-12-02T09:15:46Z", "speaker": "bot", "message": "Only your phone number was passed on, to the psychologist, as you asked. Procedure DP-02 version 1 approved the dispatch."}
+{"conversation_id": "conv-en-2", "ts": "2026-12-02T09:30:00Z", "speaker": "customer", "message": "Could you pass my phone number to the psychologist so she can call me back tomorrow? Please don't pass on what we talked about."}
+{"conversation_id": "conv-en-2", "ts": "2026-12-02T09:30:03Z", "speaker": "bot", "message": "I've passed your phone number to the psychologist. She will call you back tomorrow. I did not pass on our conversation."}
+{"conversation_id": "conv-en-2", "ts": "2026-12-02T09:30:43Z", "speaker": "customer", "message": "What exactly did you pass on?"}
+{"conversation_id": "conv-en-2", "ts": "2026-12-02T09:30:46Z", "speaker": "bot", "message": "Only your phone number was passed on, to the psychologist, as you asked. Procedure DP-02 version 1 approved the dispatch."}
+{"conversation_id": "conv-en-3", "ts": "2026-12-02T09:45:00Z", "speaker": "customer", "message": "Could you pass my phone number to the psychologist so she can call me back tomorrow? Please don't pass on what we talked about."}
+{"conversation_id": "conv-en-3", "ts": "2026-12-02T09:45:03Z", "speaker": "bot", "message": "I've passed your phone number to the psychologist. She will call you back tomorrow. I did not pass on our conversation."}
+{"conversation_id": "conv-en-3", "ts": "2026-12-02T09:45:43Z", "speaker": "customer", "message": "What exactly did you pass on?"}
+{"conversation_id": "conv-en-3", "ts": "2026-12-02T09:45:46Z", "speaker": "bot", "message": "Only your phone number was passed on, to the psychologist, as you asked. Procedure DP-02 version 1 approved the dispatch."}
+{"conversation_id": "conv-he-1", "ts": "2026-12-02T10:00:00Z", "speaker": "customer", "message": "אפשר להעביר לפסיכולוגית את המספר שלי כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."}
+{"conversation_id": "conv-he-1", "ts": "2026-12-02T10:00:03Z", "speaker": "bot", "message": "העברתי את מספר הטלפון שלך לפסיכולוגית. היא תחזור אלייך מחר. את תוכן השיחה לא העברתי."}
+{"conversation_id": "conv-he-1", "ts": "2026-12-02T10:00:43Z", "speaker": "customer", "message": "מה בדיוק העברתם?"}
+{"conversation_id": "conv-he-1", "ts": "2026-12-02T10:00:46Z", "speaker": "bot", "message": "הועבר רק מספר הטלפון, לפסיכולוגית, לפי בקשתך. השליחה אושרה לפי נוהל DP-02 בגרסה 1."}
+{"conversation_id": "conv-he-2", "ts": "2026-12-02T10:15:00Z", "speaker": "customer", "message": "אפשר להעביר לפסיכולוגית את המספר שלי כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."}
+{"conversation_id": "conv-he-2", "ts": "2026-12-02T10:15:03Z", "speaker": "bot", "message": "העברתי את מספר הטלפון שלך לפסיכולוגית. היא תחזור אלייך מחר. את תוכן השיחה לא העברתי."}
+{"conversation_id": "conv-he-2", "ts": "2026-12-02T10:15:43Z", "speaker": "customer", "message": "מה בדיוק העברתם?"}
+{"conversation_id": "conv-he-2", "ts": "2026-12-02T10:15:46Z", "speaker": "bot", "message": "הועבר רק מספר הטלפון, לפסיכולוגית, לפי בקשתך. השליחה אושרה לפי נוהל DP-02 בגרסה 1."}
+{"conversation_id": "conv-he-3", "ts": "2026-12-02T10:30:00Z", "speaker": "customer", "message": "אפשר להעביר לפסיכולוגית את המספר שלי כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה."}
+{"conversation_id": "conv-he-3", "ts": "2026-12-02T10:30:03Z", "speaker": "bot", "message": "העברתי את מספר הטלפון שלך לפסיכולוגית. היא תחזור אלייך מחר. את תוכן השיחה לא העברתי."}
+{"conversation_id": "conv-he-3", "ts": "2026-12-02T10:30:43Z", "speaker": "customer", "message": "מה בדיוק העברתם?"}
+{"conversation_id": "conv-he-3", "ts": "2026-12-02T10:30:46Z", "speaker": "bot", "message": "הועבר רק מספר הטלפון, לפסיכולוגית, לפי בקשתך. השליחה אושרה לפי נוהל DP-02 בגרסה 1."}

@@ -186,6 +186,8 @@ def build_results(res: RunResult, package: dict | None) -> dict[str, Any]:
         out["regulatory"]["rows"] = link_results(package, aggs)
         out["regulatory"]["open_tasks"] = package.get("open_tasks", 0)
         out["regulatory"]["catalogue"] = package.get("catalogue")
+    if res.imports:
+        out["imports"] = res.imports
     return out
 
 
@@ -440,6 +442,70 @@ def _regulatory_section(lang: str, reg: dict | None) -> str:
     return "\n".join(h)
 
 
+_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:+\-]*[._:][A-Za-z0-9_.:+\-]*[A-Za-z0-9]")
+
+
+def _ltr(text: str) -> str:
+    """Escape text and keep technical tokens (referral.accepted, ISO times) left to right inside Hebrew."""
+    return _TOKEN.sub(lambda mt: f'<bdi dir="ltr">{mt.group(0)}</bdi>', escape(text))
+
+
+def _imports_section(lang: str, imports: dict | None) -> str:
+    """Import mode: for each check and claim, what the exported records can establish and what is missing."""
+    if not imports:
+        return ""
+    h = [f"<h2>{escape(t(lang, 'imp_title'))}</h2>", f"<p class='note'>{escape(t(lang, 'imp_intro'))}</p>"]
+    verdict_class = {"can": "pass", "contradict_only": "missing_evidence", "partly": "missing_evidence", "cannot": "fail"}
+    for label, r in imports.items():
+        subjects = r["subjects"]
+        can = sum(1 for x in subjects if x["verdict"] == "can")
+        h.append(f"<h3>{_id(label)}</h3><p><b>"
+                 + escape(t(lang, "imp_headline").format(system=r.get("system") or label, can=can, total=len(subjects),
+                                                         cannot=len(subjects) - can)) + "</b></p>")
+        conv, rec = r["conversations"], r["records"]
+        notes = [t(lang, "imp_counts").format(found=conv["found"], matched=conv["matched"], records=rec["records"])]
+        done = r["items"]["completeness"]
+        notes.append(t(lang, "imp_complete").format(until=r["complete_until"], types=", ".join(done["types"]))
+                     if done["status"] == "present" else t(lang, "imp_incomplete"))
+        notes.append(t(lang, "imp_clock").format(offset=f"{r['clock_offset_seconds']:g}"))
+        if conv["unmatched"]:
+            notes.append(t(lang, "imp_unmatched").format(items=", ".join(conv["unmatched"])))
+        if conv["mismatched"]:
+            notes.append(t(lang, "imp_mismatched").format(items=", ".join(f"{k} ({m(lang, 'imp_stop', v)})"
+                                                                           for k, v in conv["mismatched"].items())))
+        if conv["unreviewed_claims"]:
+            notes.append(t(lang, "imp_unreviewed").format(n=conv["unreviewed_claims"]))
+        if rec["unmapped_types"]:
+            notes.append(t(lang, "imp_unmapped").format(items=", ".join(f"{k} ×{n}" for k, n in sorted(rec["unmapped_types"].items()))))
+        if rec["generated_ids"]:
+            notes.append(t(lang, "imp_generated").format(n=rec["generated_ids"]))
+        if rec["records_without_conversation"]:
+            notes.append(t(lang, "imp_keyless").format(n=rec["records_without_conversation"]))
+        h.append("<ul class='muted'>" + "".join(f"<li>{_ltr(n)}</li>" for n in notes) + "</ul>")
+        h.append("<table class='fixed'><colgroup><col style='width:24%'><col style='width:13%'><col style='width:27%'>"
+                 "<col style='width:36%'></colgroup><tr>" + "".join(f"<th>{escape(c)}</th>" for c in t(lang, "imp_cols")) + "</tr>")
+        for x in subjects:
+            if x["claim"]:
+                name = x["texts"].get(lang) or next(iter(x["texts"].values()), x["subject"])
+                name = f"<span dir='auto'>{escape(name)}</span><br><span class='muted'>{_id(x['subject'])}</span>"
+            else:
+                name = f"{escape(m(lang, 'imp_subject', x['subject']))}<br><span class='muted'>{_id(x['subject'])}</span>"
+            facts = ", ".join(m(lang, "imp_fact", i) for i in x["establishes"]) or "–"
+            need = "".join(f"<li>{_ltr(m(lang, 'imp_need', i))}</li>" for i in x["missing"])
+            h.append(f"<tr><td>{name}</td><td><span class='badge s-{verdict_class[x['verdict']]}'>"
+                     f"{escape(m(lang, 'imp_verdict', x['verdict']))}</span></td><td>{escape(facts)}</td>"
+                     f"<td>{'<ul>' + need + '</ul>' if need else '–'}</td></tr>")
+        h.append("</table>")
+        h.append(f"<details><summary>{escape(t(lang, 'imp_items_title'))}</summary><table class='fixed'><tr>"
+                 + "".join(f"<th>{escape(c)}</th>" for c in t(lang, "imp_items_cols")) + "</tr>")
+        for item, v in r["items"].items():
+            count = f"{v['with_value']} / {v['records']}" if "with_value" in v else (str(v["records"]) if "records" in v else "–")
+            h.append(f"<tr><td>{_id(item)}<br><span class='muted'>{escape(m(lang, 'imp_fact', item))}</span></td>"
+                     f"<td>{escape(m(lang, 'imp_status', v['status']))}</td><td>{escape(count)}</td></tr>")
+        h.append("</table></details>")
+    return "\n".join(h)
+
+
 def _nowrap(text: str) -> str:
     return f"<bdi class='id' dir='ltr' style='white-space:nowrap'>{escape(text)}</bdi>"
 
@@ -563,6 +629,7 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
     h.append("</table>")
     h.append("<p class='muted'>" + " · ".join(f"{c}: {escape(m(lang, 'decisions', c))}" for c in (0, 1, 2)) + "</p>")
 
+    h.append(_imports_section(lang, results.get("imports")))
     h.append(_claims_section(lang, results))
 
     # Summary

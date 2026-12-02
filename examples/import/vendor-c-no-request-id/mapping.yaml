@@ -1,0 +1,38 @@
+# Vendor C logs details but no request id and no record id. Synthetic example.
+schema_version: '0.1'
+system: Vendor C (fictional) sandbox
+environment:
+  kind: test
+  isolation_attestation:
+    by: Test lead, fictional vendor
+    'on': '2026-12-01'
+    queue: synthetic-test-intake
+transcript:
+  format: jsonl
+  columns:
+    conversation: chat
+    time: time
+    role: from
+    text: text
+  roles:
+    user:
+    - visitor
+    assistant:
+    - agent_ai
+events:
+  format: csv
+  columns:
+    type: kind
+    time: when
+    conversation: chat
+  types:
+    dispatch: referral.sent
+    provider_ack: referral.accepted
+    callback: referral.callback
+  attributes:
+    recipient: to
+    payload_fields: fields
+    payload_inventory_complete: all_fields_listed
+    callback_day: callback
+  list_separator: '|'
+  complete_until: '2026-12-02T12:00:00Z'

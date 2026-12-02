@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:import_review.schema.json",
+  "title": "Reviewer's record of which claims each imported reply made",
+  "type": "object",
+  "required": ["schema_version", "reviewed_by", "reviewed_on", "conversations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "reviewed_by": {"type": ["string", "null"]},
+    "reviewed_on": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "conversations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "description": "claim check id -> made | not_made | unclear",
+        "additionalProperties": {"enum": ["made", "not_made", "unclear"]}
+      }
+    }
+  }
+}
