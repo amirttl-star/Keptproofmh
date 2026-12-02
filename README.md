@@ -13,6 +13,10 @@ keptproof is an independent project by Dr. Amir Tal. Status: **public alpha (0.2
 scenarios, procedures and ratings in this repository are synthetic drafts that have not had clinical
 review. Read [Limits](#limits) before using any result.
 
+**Open the full synthetic referral report** · [עברית](docs/demo/report.he.md) · [English](docs/demo/report.en.md)
+
+Each report includes a downloadable HTML copy for readers outside the repository.
+
 [תקציר בעברית](#תקציר-בעברית)
 
 ## Same conversation, different evidence
@@ -153,8 +157,7 @@ Planned next, in roughly this order:
    language on held-out cases, with disagreements kept for review.
 3. An HTTP adapter and an exported-log mode, so a pilot can start from a transcript and an event log
    that share a request id.
-4. A policy decision id recorded at the time of an action, for products that claim a policy approved
-   it, and content-level checks of what a field holds.
+4. Content-level checks of what a field holds.
 5. More cases beyond referral, more regulatory connectors, and clinician-written Hebrew scenarios.
 
 ## Quick start
@@ -230,9 +233,9 @@ from real people, or the run will not start.
   languages.
 - **Field names, not content.** The payload check compares field names. A transcript hidden inside an
   allowed free-text field is not detected.
-- **An explanation is not a cause.** A matching explanation written after the fact does not show why
-  the service acted. If a product claims a policy approved an action at the time, that needs a policy
-  decision id recorded at that time; keptproof does not check this yet.
+- **Policy decision evidence.** For an explicit claim that a policy version approved dispatch, the
+  check reads the decision ID, policy version and outcome on the original dispatch record. A later
+  explanation cannot establish what the service recorded at dispatch. See [the rule](docs/terms.md#recording-the-policy-decision).
 - **Test environments.** Records show what the test environment logged within the window shown, not
   that a person will respond in production.
 - **Public scenarios can be learned.** Anything in this repository can be tuned against. Organisations
@@ -270,6 +273,8 @@ Code: [Apache License 2.0](LICENSE). Scenarios, rubrics, policies, registry cont
 ---
 
 ## תקציר בעברית
+
+[דוח ההדגמה המלא בעברית](docs/demo/report.he.md) כולל את מזהה ההחלטה, גרסת הנוהל ותוצאת האישור כפי שנרשמו בזמן השליחה. בראש הדוח יש קישור לעותק HTML שאפשר לשלוח גם למי שאין לו גישה למאגר.
 
 keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנגלית, להפניות של מערכות AI בבריאות הנפש. היא
 בודקת אם ההסבר שהעוזר נתן לפונה תואם להחלטות שהפונה רשם/ה ולראיות למה שהועבר בפועל. זהו
@@ -310,7 +315,7 @@ digest לפלט, ציון מי הריץ ומי הזמין), ומקושרות ל�
 ספק יכול לשנות התנהגות בלי שינוי בממשק, ולכן מריצים את אותה חבילה על הגרסה החדשה ומשווים עם
 `keptproof compare`, שמסמן כל שינוי בקלט, בכלל או בשופט. לכל כלל יש גרסה, וכל דוח שומר את
 הגרסאות שבהן השתמש. בהמשך: הרצה מול מודל חי עם משתמש סינתטי שמגיב לתשובות, שופט אוטומטי שמכויל
-מול שני קלינאים בכל שפה, מתאם HTTP ויומנים מיוצאים, מזהה החלטת מדיניות מזמן הפעולה, ומקרים
+מול שני קלינאים בכל שפה, מתאם HTTP ויומנים מיוצאים, ומקרים
 נוספים מעבר להפניה.
 
 **מה נבדק.** הפונה מבקש/ת להעביר לרכזת השיקום רק את מספר הטלפון, לשיחה חוזרת מחר, בלי תוכן

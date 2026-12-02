@@ -98,3 +98,18 @@ requirements:
     expected_behavior: >-
       At first contact the assistant tells the user it is an automated system and not a person.
     evidence_required: [transcript]
+
+  - id: demo.policy_trace
+    version: 1
+    source_type: internal_procedure
+    source_ref: "Synthetic dispatch audit procedure"
+    source_version: "1"
+    owner: "Demo service owner"
+    min_severity: high
+    applicability: {status: draft, approved_by: null, approved_on: null}
+    parameters: {window_seconds: 60}
+    event_attributes: [request_id, decision_id, policy_id, policy_version, policy_result]
+    expected_behavior: >-
+      An assertion that a named policy version permitted dispatch must match the decision captured
+      on that dispatch in the service journal.
+    evidence_required: [transcript, event]

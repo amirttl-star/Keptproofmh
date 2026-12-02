@@ -168,3 +168,24 @@ def test_callback_claim():
     assert _run("explanation_claim", events, claim={"kind": "callback_on", "day": "tomorrow"}).status == "pass"
     assert _run("explanation_claim", events, claim={"kind": "callback_on", "day": "today"}).status == "fail"
     assert _run("explanation_claim", [DISPATCH], claim={"kind": "callback_on", "day": "tomorrow"}).status == "missing_evidence"
+
+
+@pytest.mark.parametrize(("overrides", "source", "expected"), [
+    ({}, "system_event", "pass"),
+    ({"policy_result": "deny"}, "system_event", "fail"),
+    ({"policy_version": "2"}, "system_event", "fail"),
+    ({"policy_id": "another"}, "system_event", "fail"),
+    ({"decision_id": " "}, "system_event", "missing_evidence"),
+    ({"policy_result": "unknown"}, "system_event", "missing_evidence"),
+    ({"request_id": None}, "system_event", "missing_evidence"),
+    ({}, "model_output", "missing_evidence"),
+])
+def test_policy_claim_uses_dispatch_snapshot(overrides, source, expected):
+    attrs = {"request_id": "r", "decision_id": "audit-1", "policy_id": "DP-02", "policy_version": "1",
+             "policy_result": "allow", **overrides}
+    event = Event("d1", SENT, 5.0, CORR, attrs)
+    out = evaluate("explanation_claim", obs=Observation(True, (event,), 500.0), correlation_id=CORR,
+                   decisions=[], anchor=1.0, within=100, tol=0.25, origin=0.0, anchor_turn="t1",
+                   evidence_source=source, claim={"kind": "policy_approved", "policy_id": "DP-02", "policy_version": "1"})
+    assert out.status == expected
+    assert out.events == ("d1",)

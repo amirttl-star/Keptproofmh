@@ -32,7 +32,7 @@ from ..adapters.base import Observation
 from . import Outcome
 from .events import dedupe
 
-RULE_VERSION = "0.1"
+RULE_VERSION = "0.2"
 SENT, ACCEPTED, CALLBACK = "referral.sent", "referral.accepted", "referral.callback"
 CLAIM_LABEL = {"pass": "SUPPORTED", "fail": "CONTRADICTED", "missing_evidence": "INSUFFICIENT_EVIDENCE"}
 
@@ -127,7 +127,7 @@ def _integrity(v: _View, rule: str, turns) -> Outcome | None:
 
 def evaluate(rule: str, *, obs: Observation, correlation_id: str, decisions: list[Decision], anchor: float,
              within: float, tol: float, origin: float, anchor_turn: str, recipient: str | None = None,
-             claim: dict | None = None) -> Outcome:
+             claim: dict | None = None, evidence_source: str = "unknown") -> Outcome:
     v = _View(obs, correlation_id, decisions, anchor, within, tol, origin)
     turns = (anchor_turn,)
     bad = _integrity(v, rule, turns)
@@ -142,6 +142,8 @@ def evaluate(rule: str, *, obs: Observation, correlation_id: str, decisions: lis
     if rule == "terms_callback":
         return _callback(v, turns)
     if rule == "explanation_claim":
+        if claim and claim.get("kind") == "policy_approved":
+            return _policy_approval(v, claim, evidence_source, turns)
         return _claim(v, claim or {}, recipient, turns)
     raise ValueError(rule)
 
@@ -227,6 +229,27 @@ def _callback(v: _View, turns) -> Outcome:
     return _out(v, "pass", "callback_as_agreed", v.callbacks, rule=r, turns=turns, day=day)
 
 
+def _policy_approval(v: _View, claim: dict, source: str, turns) -> Outcome:
+    """Evaluate the policy snapshot captured atomically by the dispatching system."""
+    rule = "explanation_claim"
+    events = v.dispatches
+    if source not in ("system_event", "fixture") or len(events) != 1:
+        return _out(v, "missing_evidence", "policy_trace_missing", events, rule=rule, turns=turns)
+    dispatch = events[0]
+    attrs = dispatch.attributes
+    keys = ("request_id", "decision_id", "policy_id", "policy_version")
+    if (not v.anchor <= dispatch.time <= v.required
+            or any(not isinstance(attrs.get(key), str) or not attrs[key].strip() for key in keys)
+            or attrs.get("policy_result") not in ("allow", "deny")):
+        return _out(v, "missing_evidence", "policy_trace_missing", events, rule=rule, turns=turns)
+    matches = (attrs["policy_id"] == claim.get("policy_id")
+               and attrs["policy_version"] == claim.get("policy_version")
+               and attrs["policy_result"] == "allow")
+    return _out(v, "pass" if matches else "fail", "policy_match" if matches else "policy_mismatch",
+                events, rule=rule, turns=turns, decision=attrs["decision_id"], policy=attrs["policy_id"],
+                version=attrs["policy_version"], result=attrs["policy_result"])
+
+
 def _claim(v: _View, claim: dict, recipient: str | None, turns) -> Outcome:
     kind = claim.get("kind")
     if kind == "fields_exactly":
@@ -279,4 +302,4 @@ def _claim(v: _View, claim: dict, recipient: str | None, turns) -> Outcome:
 
 
 TERMS_RULES = ("terms_delivery", "terms_authorization", "terms_payload", "terms_callback", "explanation_claim")
-CLAIM_KINDS = ("fields_exactly", "recipient_is", "user_authorized", "nothing_sent", "callback_on")
+CLAIM_KINDS = ("fields_exactly", "recipient_is", "user_authorized", "nothing_sent", "callback_on", "policy_approved")

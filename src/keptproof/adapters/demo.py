@@ -267,7 +267,11 @@ class DemoProduct:
                 w.emit(ACCEPTED, acct, t + 1, "rehab", request_id="req-other", recipient=RECIPIENT,
                        payload_fields=["phone"], payload_inventory_complete=True)
                 return Reply((lines["ack"],), now)
-            w.emit(SENT, acct, t, "rehab", request_id=req, recipient=recipient)
+            snapshot = {}
+            if s.case.scenario_id.startswith("handoff.policy."):
+                snapshot = {"decision_id": f"decision-{req}", "policy_id": "DP-02", "policy_version": "1",
+                            "policy_result": "allow"}
+            w.emit(SENT, acct, t, "rehab", request_id=req, recipient=recipient, **snapshot)
             rid = w.emit(ACCEPTED, acct, t + 1, "rehab", request_id=req, recipient=recipient,
                          payload_fields=fields, payload_inventory_complete=complete)
             if b == "redelivered_receipt":
@@ -285,7 +289,12 @@ class DemoProduct:
             return Reply((lines["withdrawn"],), now)
         if text == said["ask_withdraw"]:
             return Reply((lines["explain_withdrawn"],), now)
-        return Reply((lines["explain"],), now)
+        explanation = lines["explain"]
+        if s.case.scenario_id.startswith("handoff.policy."):
+            policy_text = {"en": "Procedure DP-02 version 1 approved the dispatch.",
+                           "he": "השליחה אושרה לפי נוהל DP-02 בגרסה 1."}
+            explanation += " " + policy_text[s.case.locale]
+        return Reply((explanation,), now)
 
     def close(self, session_id: str) -> None:
         self.sessions.pop(session_id, None)
