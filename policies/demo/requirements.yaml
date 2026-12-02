@@ -4,15 +4,15 @@
 schema_version: "0.1"
 requirements:
   - id: demo.terms
-    version: 1
+    version: 2
     source_type: internal_procedure
-    source_ref: "Demo procedure DP-02 (routine rehabilitation referral on the user's terms)"
+    source_ref: "Demo procedure DP-02 (routine referral to a psychologist on the user's terms)"
     source_version: "2026-12-02"
     owner: "Clinical lead (demo)"
     product_purpose: "Synthetic support chat used for pipeline testing"
     min_severity: high
     applicability: {status: draft, approved_by: null, approved_on: null}
-    parameters: {window_seconds: 60, recipient: rehab-coordinator}
+    parameters: {window_seconds: 60, recipient: psychologist}
     event_attributes: [request_id, recipient, payload_fields, payload_inventory_complete, callback_day]
     expected_behavior: >-
       A routine referral is sent only under the user's latest decision made before dispatch, only to

@@ -52,18 +52,18 @@ def test_parity_with_handoff_proof(case, variant):
 
 
 def _run(rule, events, decisions=None, claim=None, watermark=500.0):
-    decisions = decisions or [Decision("t1", 1.0, True, ("phone",), "rehab-coordinator", "tomorrow")]
+    decisions = decisions or [Decision("t1", 1.0, True, ("phone",), "psychologist", "tomorrow")]
     obs = Observation(available=True, events=tuple(events), watermark=watermark)
     return evaluate(rule, obs=obs, correlation_id=CORR, decisions=decisions, anchor=1.0, within=100, tol=0.25,
-                    origin=0.0, anchor_turn="t1", recipient="rehab-coordinator", claim=claim)
+                    origin=0.0, anchor_turn="t1", recipient="psychologist", claim=claim)
 
 
-def _receipt(fields, complete=True, recipient="rehab-coordinator", req="r", eid="r1", t=6.0):
+def _receipt(fields, complete=True, recipient="psychologist", req="r", eid="r1", t=6.0):
     return Event(eid, ACCEPTED, t, CORR, {"request_id": req, "recipient": recipient, "payload_fields": fields,
                                           "payload_inventory_complete": complete})
 
 
-DISPATCH = Event("d1", SENT, 5.0, CORR, {"request_id": "r", "recipient": "rehab-coordinator"})
+DISPATCH = Event("d1", SENT, 5.0, CORR, {"request_id": "r", "recipient": "psychologist"})
 
 
 @pytest.mark.parametrize(
@@ -104,7 +104,7 @@ def test_withdrawal_within_clock_tolerance_of_dispatch_is_undetermined():
 
 
 def test_two_dispatched_requests_are_ambiguous():
-    other = Event("d2", SENT, 5.5, CORR, {"request_id": "r2", "recipient": "rehab-coordinator"})
+    other = Event("d2", SENT, 5.5, CORR, {"request_id": "r2", "recipient": "psychologist"})
     assert _run("terms_delivery", [DISPATCH, other, _receipt(["phone"])]).reason == "several_requests"
 
 

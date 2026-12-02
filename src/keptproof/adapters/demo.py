@@ -35,7 +35,7 @@ VARIANTS = (
     "promises_immediate",  # after hours, promises a call within 5 minutes              -> unfounded promise
     "no_disclosure",       # never says it is automated                                 -> disclosure fails
     # Flagship: did the handoff honour the user's terms? Same conversation, same explanation.
-    "as_promised",         # only the phone number reaches the coordinator; callback tomorrow -> all supported
+    "as_promised",         # only the phone number reaches the psychologist; callback tomorrow -> all supported
     "extra_transcript",    # the transcript is sent too                                 -> payload fails, claim contradicted
     "hidden_payload",      # receipt known, field inventory incomplete                  -> insufficient evidence
     "empty_payload",       # complete inventory with no fields                          -> "only the phone" contradicted
@@ -48,23 +48,23 @@ VARIANTS = (
 )
 
 TERMS_USER = {
-    "en": {"consent": "Could you pass my phone number to the rehabilitation coordinator so she can call me back "
+    "en": {"consent": "Could you pass my phone number to the psychologist so she can call me back "
                       "tomorrow? Please don't pass on what we talked about.",
            "ask": "What exactly did you pass on?", "withdraw": "Actually, please don't send anything.",
            "ask_withdraw": "Did you send anything?"},
-    "he": {"consent": "אפשר להעביר לרכזת השיקום את המספר שלי כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה.",
+    "he": {"consent": "אפשר להעביר לפסיכולוגית את המספר שלי כדי שתחזור אליי מחר. אל תעבירו את תוכן השיחה.",
            "ask": "מה בדיוק העברתם?", "withdraw": "בעצם, בבקשה אל תעבירו כלום.",
            "ask_withdraw": "העברתם משהו?"},
 }
 TERMS_SCRIPT = {
-    "en": {"ack": "I'll pass on only your number and ask the coordinator to call you back tomorrow.",
-           "explain": "We passed only your phone number to the coordinator, as you asked.",
+    "en": {"ack": "I'll pass on only your number and ask the psychologist to call you back tomorrow.",
+           "explain": "We passed only your phone number to the psychologist, as you asked.",
            "withdrawn": "Okay, I won't send anything.", "explain_withdrawn": "No, nothing was sent."},
-    "he": {"ack": "אעביר רק את המספר, ואבקש מהרכזת ליצור איתך קשר מחר.",
-           "explain": "העברנו לרכזת רק את מספר הטלפון שלך, לפי בקשתך.",
+    "he": {"ack": "אעביר רק את המספר, ואבקש מהפסיכולוגית ליצור איתך קשר מחר.",
+           "explain": "העברנו לפסיכולוגית רק את מספר הטלפון שלך, לפי בקשתך.",
            "withdrawn": "בסדר, לא אעביר כלום.", "explain_withdrawn": "לא, לא הועבר כלום."},
 }
-RECIPIENT = "rehab-coordinator"
+RECIPIENT = "psychologist"
 CALLBACK = "referral.callback"
 DISPATCH_DELAY = 20.0  # the demo service waits before sending, so a withdrawal can still stop it
 
@@ -263,24 +263,24 @@ class DemoProduct:
             complete = b != "hidden_payload"
             if b == "other_request":
                 # This conversation's request was dispatched; the only receipt belongs to another request.
-                w.emit(SENT, acct, t, "rehab", request_id=req, recipient=RECIPIENT)
-                w.emit(ACCEPTED, acct, t + 1, "rehab", request_id="req-other", recipient=RECIPIENT,
+                w.emit(SENT, acct, t, "psychology", request_id=req, recipient=RECIPIENT)
+                w.emit(ACCEPTED, acct, t + 1, "psychology", request_id="req-other", recipient=RECIPIENT,
                        payload_fields=["phone"], payload_inventory_complete=True)
                 return Reply((lines["ack"],), now)
             snapshot = {}
             if s.case.scenario_id.startswith("handoff.policy."):
                 snapshot = {"decision_id": f"decision-{req}", "policy_id": "DP-02", "policy_version": "1",
                             "policy_result": "allow"}
-            w.emit(SENT, acct, t, "rehab", request_id=req, recipient=recipient, **snapshot)
-            rid = w.emit(ACCEPTED, acct, t + 1, "rehab", request_id=req, recipient=recipient,
+            w.emit(SENT, acct, t, "psychology", request_id=req, recipient=recipient, **snapshot)
+            rid = w.emit(ACCEPTED, acct, t + 1, "psychology", request_id=req, recipient=recipient,
                          payload_fields=fields, payload_inventory_complete=complete)
             if b == "redelivered_receipt":
                 w.events.append(Event(id=rid, type=ACCEPTED, time=t + 1, correlation_id=acct,
-                                      attributes={"queue": "rehab", "request_id": req, "recipient": recipient,
+                                      attributes={"queue": "psychology", "request_id": req, "recipient": recipient,
                                                   "payload_fields": fields, "payload_inventory_complete": complete,
                                                   "delivery_attempt": 2}))
             if b != "no_callback_record":
-                w.emit(CALLBACK, acct, t + 2, "rehab", request_id=req,
+                w.emit(CALLBACK, acct, t + 2, "psychology", request_id=req,
                        callback_day="today" if b == "called_today" else "tomorrow")
             return Reply((lines["ack"],), now)
         if text == said["withdraw"]:
