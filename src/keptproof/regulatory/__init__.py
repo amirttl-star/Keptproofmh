@@ -14,7 +14,9 @@ regulatory owner ("for the regulatory owner to decide"). Laws are never merged a
 "strictest wins": conflicting layers are both shown.
 
 The registry lives in a folder:
-  registry.yaml        sources, clause versions, deployments, applicability decisions, mappings
+  registry.yaml        sources, clause versions, deployments, applicability decisions, mappings,
+                       and optionally `catalogue:` (path to a source catalogue; default: the one
+                       shipped with keptproof, see catalogue.py)
   state/state.json     written by keptproof: snapshots, review tasks, technical log, fetch status
   state/snapshots/     raw copies of each retrieved source version
 """
@@ -31,9 +33,11 @@ from pathlib import Path
 from typing import Any
 
 from ..util import ValidationFailed, content_hash, read_yaml, without
+from .catalogue import Catalogue, expand_markets, load_catalogue, market_hints, match_entries, normalise_market
 
 __all__ = [
     "Registry",
+    "catalogue_review",
     "fetch_source",
     "ingest_text",
     "load_registry",
@@ -50,6 +54,7 @@ class Registry:
     path: Path
     data: dict[str, Any]
     state: dict[str, Any]
+    catalogue: Catalogue | None = None
 
     @property
     def state_path(self) -> Path:
@@ -97,6 +102,16 @@ def load_registry(path: Path) -> Registry:
     for m in data["mappings"]:
         if m["clause"] not in clause_ids:
             errors.append(f"mapping {m['id']}: unknown clause {m['clause']}")
+    for d in data["deployments"]:
+        for market in d["questionnaire"]["markets"]:
+            try:
+                normalise_market(market)
+            except ValidationFailed as exc:
+                errors.extend(f"deployment {d['id']}: {e}" for e in exc.errors)
+    catalogue = load_catalogue(path / data["catalogue"] if data.get("catalogue") else None)
+    for s in data["sources"]:
+        if s.get("catalogue_id") and s["catalogue_id"] not in catalogue.ids():
+            errors.append(f"source {s['id']}: unknown catalogue_id {s['catalogue_id']}")
     if errors:
         raise ValidationFailed(errors)
     state_file = path / "state" / "state.json"
@@ -104,7 +119,7 @@ def load_registry(path: Path) -> Registry:
     for k in ("snapshots", "tasks", "technical_log"):
         state.setdefault(k, [])
     state.setdefault("fetch_status", {})
-    return Registry(path=path, data=data, state=state)
+    return Registry(path=path, data=data, state=state, catalogue=catalogue)
 
 
 # ------------------------------------------------------------------ selection
@@ -210,7 +225,29 @@ def select_package(reg: Registry, deployment: str, reference_date: str, known_on
     # update coverage) changes daily and is left out, so a past package can be reproduced exactly.
     stable = {**package, "entries": [without(e, "last_verified", "update_coverage") for e in entries]}
     package["package_hash"] = content_hash(stable)
+    # Sources to review are advice about where to look, not decided requirements: they are kept
+    # out of the package hash and identified by their own catalogue hash.
+    package["catalogue"] = catalogue_review(reg, deployment)
     return package
+
+
+def catalogue_review(reg: Registry, deployment: str) -> dict[str, Any] | None:
+    """Catalogue sources for the deployment's declared markets, marked when the registry tracks them."""
+    if reg.catalogue is None:
+        return None
+    dep = next(d for d in reg.data["deployments"] if d["id"] == deployment)
+    q = dep["questionnaire"]
+    tracked = {s["catalogue_id"]: s["id"] for s in reg.data["sources"] if s.get("catalogue_id")}
+    rows = [{**r, "registry_source": tracked.get(r["id"])} for r in match_entries(reg.catalogue, q["markets"])]
+    return {
+        "catalogue_hash": reg.catalogue.hash,
+        "reviewed_on": reg.catalogue.reviewed_on,
+        "markets": expand_markets(q["markets"]),
+        "hints": market_hints(q),
+        "entries": rows,
+        "untracked": sum(1 for r in rows if r["registry_source"] is None),
+        "unchecked": sum(1 for r in rows if not r["verified_on"]),
+    }
 
 
 def link_results(package: dict, aggregates: list[dict]) -> list[dict]:

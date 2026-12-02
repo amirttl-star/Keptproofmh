@@ -9,11 +9,11 @@ sources:
   - {id: demo.dp03, authority: "Demo organisation", market: internal, title: "Demo procedure DP-03: automated-system disclosure",
      official_url: "internal://dp-03", collection: manual, owner: "Product owner (demo)", frequency_days: 30}
   - {id: eu.ai-act, authority: "European Union", market: EU, title: "Regulation (EU) 2024/1689 (AI Act), consolidated text of 27 July 2026",
-     official_url: "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng", collection: manual,
+     official_url: "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng", catalogue_id: eu.ai-act, collection: manual,
      owner: "Regulatory owner (demo)", frequency_days: 7}
   - {id: il.data-security-regs, authority: "Israel Privacy Protection Authority", market: IL,
      title: "Privacy Protection (Data Security) Regulations",
-     official_url: "https://www.gov.il/he/pages/data_security_regulation", collection: manual,
+     official_url: "https://www.gov.il/he/pages/data_security_regulation", catalogue_id: il.data-security-regs, collection: manual,
      owner: "Privacy officer (demo)", frequency_days: 7}
   - id: us.federal-register.health-ai
     authority: "US Federal Register"

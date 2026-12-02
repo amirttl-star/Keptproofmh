@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- Source catalogue: 108 official sources across 24 markets plus international (laws, regulator
+  guidance, standards, reporting guidelines), each with status, key dates, a working note and the
+  date its link was last checked (`catalogue/sources.yaml`, readable as `docs/sources.md`). Covers
+  Israel, the EU, the UK and England, US federal and seven states, Canada, Quebec, Ontario,
+  Australia, Korea, China, Japan, Singapore, India and Brazil.
+- Markets in a deployment questionnaire are now ISO 3166 codes or `EU`, and are validated. The
+  package lists the catalogue sources for the declared markets (with EU membership, country and
+  region expansion), marks which ones the registry tracks (`catalogue_id`), and notes customer or
+  vendor locations outside the declared markets. The list is kept out of the package hash; the
+  manifest records the catalogue hash.
+- New command `keptproof catalogue` (`--market`, `--topic`, `--registry`/`--deployment`,
+  `--format text|json|markdown`). The report has a collapsed "Sources to review" section in both
+  languages.
 - Prepared for PyPI under the distribution name `keptproofmh` (import package and command stay
   `keptproof`): project URLs, PyPI-friendly README links, a manual Trusted Publishing workflow that
   checks the version and tests the built wheel, and `docs/releasing.md`. Nothing is published yet.

@@ -103,8 +103,9 @@ def build_manifest(res: RunResult, exit_code: int, digests: dict, package: dict 
                      "described": res.descriptions.get(tg.label, {})} for tg in cfg.targets],
         "accountability": cfg.accountability,
         "retention": cfg.retention,
-        "regulatory_package": None if package is None else {k: package[k] for k in
-                                                           ("deployment", "reference_date", "known_on", "package_hash")},
+        "regulatory_package": None if package is None else {
+            **{k: package[k] for k in ("deployment", "reference_date", "known_on", "package_hash")},
+            "catalogue_hash": (package.get("catalogue") or {}).get("catalogue_hash")},
         "warnings": res.warnings,
         "exit_code": exit_code,
         "digests": digests,
@@ -184,6 +185,7 @@ def build_results(res: RunResult, package: dict | None) -> dict[str, Any]:
                                                        "package_hash", "markets", "not_reviewed")}
         out["regulatory"]["rows"] = link_results(package, aggs)
         out["regulatory"]["open_tasks"] = package.get("open_tasks", 0)
+        out["regulatory"]["catalogue"] = package.get("catalogue")
     return out
 
 
@@ -434,6 +436,44 @@ def _regulatory_section(lang: str, reg: dict | None) -> str:
     h.append("</table>")
     h.append(f"<p class='muted'>{escape(t(lang, 'not_reviewed').format(items=', '.join(reg.get('not_reviewed', [])) or '–'))} · "
              f"{escape(t(lang, 'open_tasks').format(n=reg.get('open_tasks', 0)))}</p>")
+    h.append(_catalogue_section(lang, reg.get("catalogue")))
+    return "\n".join(h)
+
+
+def _nowrap(text: str) -> str:
+    return f"<bdi class='id' dir='ltr' style='white-space:nowrap'>{escape(text)}</bdi>"
+
+
+def _catalogue_section(lang: str, cat: dict | None) -> str:
+    """Sources to review for the declared markets, collapsed: where to look, not what applies."""
+    if not cat:
+        return ""
+    markets = ", ".join(code if why == "international" else f"{code} ({m(lang, 'cat_match', why)})" for code, why in cat["markets"].items())
+    h = [f"<details><summary>{escape(t(lang, 'cat_title').format(n=len(cat['entries']), untracked=cat['untracked']))}</summary>",
+         "<p class='note'>" + _fill(lang, "cat_intro", reviewed=_id(cat["reviewed_on"]), hash=_id(cat["catalogue_hash"][:19], long=True)) + "</p>",
+         f"<p class='muted'>{escape(t(lang, 'cat_markets').format(items=markets))}</p>"]
+    for hint in cat.get("hints", []):
+        key = "cat_hint" if hint["market"] else "cat_hint_code"
+        h.append(f"<p class='note'>{escape(t(lang, key).format(fact=m(lang, 'cat_fact', hint['fact']), value=hint['value']))}</p>")
+    h.append("<table class='fixed'><colgroup><col style='width:8%'><col style='width:45%'><col style='width:13%'><col style='width:13%'>"
+             "<col style='width:9%'><col style='width:12%'></colgroup><tr>"
+             + "".join(f"<th>{escape(c)}</th>" for c in t(lang, "cat_cols")) + "</tr>")
+    for e in cat["entries"]:
+        # Titles, notes and dates are English source content: each block takes its own direction.
+        parts = [f"<div dir='auto'><a href='{escape(e['official_url'], quote=True)}' rel='noopener noreferrer'>{escape(e['title'])}</a></div>"]
+        if e.get("title_original"):
+            parts.append(f"<div dir='auto'>{escape(e['title_original'])}</div>")
+        parts.append(f"<div class='muted' dir='ltr' lang='en'>{escape(e['authority'])}. {escape(e['note'])}</div>")
+        if e.get("key_dates"):
+            dates = " · ".join(f"{escape(d['date'])}: {escape(d['what'])}" for d in e["key_dates"])
+            parts.append(f"<div class='muted' dir='ltr' lang='en'>{dates}</div>")
+        where = _id(e["market"]) + (f"<br><span class='muted'>{escape(m(lang, 'cat_match', e['match']))}</span>" if e["match"] != "declared" else "")
+        h.append(f"<tr><td>{where}</td><td>{''.join(parts)}</td>"
+                 f"<td>{escape(m(lang, 'cat_kind', e['kind']))} · {escape(m(lang, 'cat_status', e['status']))}</td>"
+                 f"<td>{escape(', '.join(m(lang, 'cat_topic', x) for x in e['topics']))}</td>"
+                 f"<td>{_id(e['registry_source']) if e['registry_source'] else escape(t(lang, 'cat_not_tracked'))}</td>"
+                 f"<td>{_nowrap(e['verified_on']) if e['verified_on'] else escape(t(lang, 'cat_not_checked'))}</td></tr>")
+    h.append("</table></details>")
     return "\n".join(h)
 
 

@@ -141,6 +141,9 @@ that those changes are visible rather than silent:
   change in substance opens a review task naming the clauses, deployments and checks affected; a
   failed collection is shown as missing coverage, never as "no change". New clause versions start as
   undecided until someone accountable decides whether they apply. Past packages stay reproducible.
+  A catalogue of over 100 official sources across 24 markets (laws, regulator guidance, standards and
+  reporting guidelines; [docs/sources.md](docs/sources.md)) lists, for the markets a deployment
+  declares, what to review and which of those sources the registry does not track yet.
 - **Products and models.** A provider's model update can change behaviour while the interface stays
   the same. Run the same suite against the candidate version and use `keptproof compare`: any change in
   scenarios, requirements, rubric, policy, schemas, rules or judge is listed as a limit on the
@@ -211,9 +214,10 @@ pytest
 | `policies/demo` | A synthetic procedure (requirements) and the release policy. |
 | `rubrics/demo` | Rubric criteria and the fixed demo ratings (written by the project author, not an independent rater). |
 | `registry/demo` | A demo registry with one undecided clause and one unmapped clause. |
+| `catalogue/sources.yaml` | Official sources to review by market (ISO 3166 codes, EU, international), with status, key dates and when each link was last checked. Readable list: [docs/sources.md](docs/sources.md). |
 | `fixtures/` | Run configurations. |
 | `schemas/` | JSON Schemas for every input. |
-| `docs/` | [Terms rules](docs/terms.md), [adapters](docs/adapters.md), [data handling](docs/data-handling.md), [clinical review](docs/clinical-review.md), [regulatory registry](docs/regulatory.md), [design decisions](docs/decisions.md), [releasing](docs/releasing.md). |
+| `docs/` | [Terms rules](docs/terms.md), [adapters](docs/adapters.md), [data handling](docs/data-handling.md), [clinical review](docs/clinical-review.md), [regulatory registry](docs/regulatory.md), [source catalogue](docs/sources.md), [design decisions](docs/decisions.md), [releasing](docs/releasing.md). |
 
 To test your own service, write a product adapter and an evidence adapter
 ([docs/adapters.md](docs/adapters.md)) and read [docs/data-handling.md](docs/data-handling.md)
@@ -295,7 +299,10 @@ keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנ�
 אומרת מעט אם לא ברור איזו דרישה, באיזו גרסה, נבדקה, והאם היא חלה. keptproof מנהלת מרשם של מקורות,
 גרסאות סעיפים והחלטות תחולה לכל פריסה, מקשרת כל סעיף לבדיקות שמכסות אותו, ומראה אילו סעיפים עוד
 לא מכוסים. כשמקור שנמצא במעקב משתנה, נפתחת משימת בחינה שמציינת את הפריסות והבדיקות המושפעות.
-הכלי מתעד את החלטות הארגון לגבי מה חל; הוא לא קובע מה החוק דורש.
+הכלי מתעד את החלטות הארגון לגבי מה חל; הוא לא קובע מה החוק דורש. הארגון מצהיר בשאלון הפריסה
+באילו שווקים המוצר פועל (למשל IL, EU, US-CA), והכלי מציג מתוך קטלוג של יותר מ־100 מקורות רשמיים
+ב־24 שווקים (חקיקה, הנחיות רגולטורים, תקנים והנחיות דיווח) את המקורות שכדאי לבחון, ואילו מהם עוד
+אינם במעקב ברשם ([הרשימה המלאה](docs/sources.md)).
 
 **למי ומה מקבלים.** לצוותים שבונים או מפעילים עוזרים כאלה, ולממוני הבטיחות הקלינית, הפרטיות
 והרגולציה שמאשרים שחרור. מקבלים שער שחרור ל־CI, דוח ראיות דו־לשוני שוועדת שחרור יכולה לקרוא, לבדוק
