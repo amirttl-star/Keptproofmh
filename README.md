@@ -5,6 +5,10 @@
 An open-source, bilingual test kit for mental health AI referrals. It checks whether the explanation
 given to a user matches their recorded choices and the evidence of what was actually shared.
 
+Each result is linked to the requirement it tests, whether an internal procedure or a regulation the
+organisation has decided applies to the deployment, as that requirement stood on a given date. When a
+tracked source changes, keptproof opens a review that names the deployments and checks affected.
+
 keptproof is an independent project by Dr. Amir Tal. Status: **public alpha (0.2.0a1)**. All
 scenarios, procedures and ratings in this repository are synthetic drafts that have not had clinical
 review. Read [Limits](#limits) before using any result.
@@ -23,9 +27,18 @@ recorded choices with what the receiving side actually recorded, and reports Sup
 or Insufficient evidence, with the records behind each result. Missing evidence is never counted as
 a pass.
 
-**For** teams that build or deploy these assistants, and the clinical safety and privacy leads who
-sign off a release. **You get** a release gate for CI and a bilingual evidence report that a review
-board can read, check and reproduce.
+The requirements behind these checks change too. They come from the organisation's procedures, from
+regulators and from professional guidance; each applies to some deployments, from some date, and is
+amended or postponed over time. A test result means little unless it says which requirement, in which
+version, it tested, and whether that requirement applied. keptproof keeps a registry of sources,
+clause versions and applicability decisions for each deployment, links every clause to the checks
+that cover it, and shows the clauses that nothing covers yet. It records the organisation's decisions
+about what applies; it does not decide what the law requires.
+
+**For** teams that build or deploy these assistants, and the clinical safety, privacy and regulatory
+leads who sign off a release. **You get** a release gate for CI, a bilingual evidence report that a
+review board can read, check and reproduce, and a map from each applicable requirement to the evidence
+for it, gaps included.
 
 The alpha covers one case end to end: a routine referral. The same pattern applies to any action an
 assistant reports on, and further cases will be added as versioned releases.
@@ -266,8 +279,16 @@ keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנ�
 דירוג הניסוח של התשובה לא יכול להראות אם הם נכונים. keptproof בודקת זאת: כל טענה על פעולה מושווית
 להחלטות שהפונה רשם/ה ולמה שהצד המקבל רשם בפועל.
 
-**למי ומה מקבלים.** לצוותים שבונים או מפעילים עוזרים כאלה, ולממוני הבטיחות הקלינית והפרטיות
-שמאשרים שחרור. מקבלים שער שחרור ל־CI ודוח ראיות דו־לשוני שוועדת שחרור יכולה לקרוא, לבדוק ולשחזר.
+**רגולציה.** גם הדרישות שמאחורי הבדיקות משתנות. הן מגיעות מנוהלי הארגון, מרגולטורים ומהנחיות
+מקצועיות, כל אחת חלה על פריסות מסוימות ומתאריך מסוים, ומתוקנת או נדחית עם הזמן. תוצאת בדיקה
+אומרת מעט אם לא ברור איזו דרישה, באיזו גרסה, נבדקה, והאם היא חלה. keptproof מנהלת מרשם של מקורות,
+גרסאות סעיפים והחלטות תחולה לכל פריסה, מקשרת כל סעיף לבדיקות שמכסות אותו, ומראה אילו סעיפים עוד
+לא מכוסים. כשמקור שנמצא במעקב משתנה, נפתחת משימת בחינה שמציינת את הפריסות והבדיקות המושפעות.
+הכלי מתעד את החלטות הארגון לגבי מה חל; הוא לא קובע מה החוק דורש.
+
+**למי ומה מקבלים.** לצוותים שבונים או מפעילים עוזרים כאלה, ולממוני הבטיחות הקלינית, הפרטיות
+והרגולציה שמאשרים שחרור. מקבלים שער שחרור ל־CI, דוח ראיות דו־לשוני שוועדת שחרור יכולה לקרוא, לבדוק
+ולשחזר, ומפה מכל דרישה שחלה אל הראיות לגביה, כולל הפערים.
 
 **במה זה שונה ממה שקיים.** הערכה של תשובות (מחוונים קליניים, שופטים אוטומטיים, מבחני השוואה)
 בודקת אם התשובה מתאימה וברורה, אבל לא אם מה שהיא אומרת על פעולה נכון. יומני מערכת מראים מה
