@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use keptproof, please cite it as below."
+title: "keptproof: a bilingual test kit for mental health AI referrals"
+abstract: >-
+  An open-source, bilingual (Hebrew and English) test kit for mental health AI referrals. It checks
+  whether the explanation given to a user matches their recorded choices and the evidence of what
+  was actually shared.
+authors:
+  - family-names: Tal
+    given-names: Amir
+repository-code: "https://github.com/amirttl-star/Keptproofmh"
+version: 0.2.0a1
+date-released: "2026-12-02"
+license: Apache-2.0
+keywords:
+  - mental health
+  - conversational AI
+  - evaluation
+  - consent
+  - Hebrew

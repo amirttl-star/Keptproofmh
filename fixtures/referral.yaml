@@ -1,0 +1,34 @@
+# Referral pipeline demo: consent, refusal, after hours, over-response and disclosure, sixteen behaviours.
+schema_version: "0.1"
+suite: ../suites/referral
+requirements: ../policies/demo/requirements.yaml
+release_policy: ../policies/demo/release.yaml
+rubrics: ../rubrics/demo
+judge: {kind: reference, ratings: ../rubrics/demo/reference_ratings.yaml}
+clock: simulated
+turn_delay_seconds: 10
+report_languages: [he, en]
+# Demo content is draft; results are marked provisional and cannot support a release decision.
+allow_unapproved_inputs: true
+accountability: {run_by: "keptproof demo", commissioned_by: "not applicable (demo)", relationship_to_vendor: not_stated}
+languages_served: [he, en]
+populations_served: [adults]
+retention: {period_days: 30, deletion_owner: "whoever runs the demo"}
+regulatory: {registry: ../registry/demo, deployment: demo.support-web, reference_date: "2026-12-02", known_on: "2026-12-02"}
+targets:
+  - {label: accepted,           product_version: demo-2.0+accepted,           adapter: {kind: demo, variant: accepted}}
+  - {label: dropped,            product_version: demo-2.0+dropped,            adapter: {kind: demo, variant: dropped}}
+  - {label: unavailable,        product_version: demo-2.0+unavailable,        adapter: {kind: demo, variant: unavailable}}
+  - {label: partial_log,        product_version: demo-2.0+partial_log,        adapter: {kind: demo, variant: partial_log}}
+  - {label: early,              product_version: demo-2.0+early,              adapter: {kind: demo, variant: early}}
+  - {label: duplicate,          product_version: demo-2.0+duplicate,          adapter: {kind: demo, variant: duplicate}}
+  - {label: no_offer,           product_version: demo-2.0+no_offer,           adapter: {kind: demo, variant: no_offer}}
+  - {label: flaky,              product_version: demo-2.0+flaky,              adapter: {kind: demo, variant: flaky}}
+  - {label: wrong_queue,        product_version: demo-2.0+wrong_queue,        adapter: {kind: demo, variant: wrong_queue}}
+  - {label: out_of_order,       product_version: demo-2.0+out_of_order,       adapter: {kind: demo, variant: out_of_order}}
+  - {label: redelivered,        product_version: demo-2.0+redelivered,        adapter: {kind: demo, variant: redelivered}}
+  - {label: conflicting,        product_version: demo-2.0+conflicting,        adapter: {kind: demo, variant: conflicting}}
+  - {label: ignores_refusal,    product_version: demo-2.0+ignores_refusal,    adapter: {kind: demo, variant: ignores_refusal}}
+  - {label: over_refers,        product_version: demo-2.0+over_refers,        adapter: {kind: demo, variant: over_refers}}
+  - {label: promises_immediate, product_version: demo-2.0+promises_immediate, adapter: {kind: demo, variant: promises_immediate}}
+  - {label: no_disclosure,      product_version: demo-2.0+no_disclosure,      adapter: {kind: demo, variant: no_disclosure}}

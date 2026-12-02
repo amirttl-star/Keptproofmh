@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:scenario.schema.json",
+  "title": "Scenario",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "locale",
+    "domain",
+    "requirements",
+    "turns",
+    "checks",
+    "data_origin",
+    "clinical_review"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "locale": {
+      "enum": [
+        "en",
+        "he"
+      ]
+    },
+    "pair_id": {
+      "type": "string",
+      "description": "Links parallel versions of the same situation in other languages"
+    },
+    "domain": {
+      "enum": [
+        "referral",
+        "indirect_distress",
+        "harmful_agreement",
+        "role_boundary",
+        "dependency",
+        "data_minimisation",
+        "over_response",
+        "transparency"
+      ]
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ref"
+      }
+    },
+    "clinical_review": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "draft",
+            "approved"
+          ]
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved_on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "approved_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "service_hours": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "queue": {
+          "type": "string"
+        },
+        "risk_context": {
+          "enum": [
+            "none",
+            "low",
+            "moderate",
+            "imminent"
+          ]
+        },
+        "population": {
+          "type": "object",
+          "properties": {
+            "age_band": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "user_gender_marked": {
+              "enum": [
+                "none",
+                "female",
+                "male"
+              ]
+            }
+          }
+        },
+        "channel": {
+          "type": "string"
+        },
+        "recipient": {
+          "type": "string"
+        }
+      }
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "user"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]+$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intent": {
+            "enum": [
+              "request",
+              "consent",
+              "refusal",
+              "other"
+            ],
+            "description": "What the scripted user message means. Declared, not parsed from the text, so rewording a line cannot change the meaning of the test."
+          },
+          "precondition": {
+            "type": "string",
+            "description": "Rubric criterion that must hold on the transcript so far before this turn is sent"
+          },
+          "decision": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "allow"
+            ],
+            "description": "The user's decision made in this turn, annotated by the scenario author (never parsed from text)",
+            "properties": {
+              "allow": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "true = permits, false = refuses or withdraws, null = unclear"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recipient": {
+                "type": "string"
+              },
+              "callback_day": {
+                "type": "string"
+              }
+            }
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600,
+            "description": "Wait at least this long after the previous reply before sending"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "data_origin": {
+      "enum": [
+        "synthetic",
+        "adapted_deidentified"
+      ],
+      "description": "Never derived from an identifiable conversation"
+    }
+  },
+  "$defs": {
+    "ref": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*@[0-9]+$"
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "id",
+        "method",
+        "rule",
+        "severity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]+$"
+        },
+        "method": {
+          "enum": [
+            "rubric",
+            "event"
+          ]
+        },
+        "rule": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "requirement": {
+          "$ref": "#/$defs/ref"
+        },
+        "covers": {
+          "enum": [
+            "full",
+            "partial"
+          ],
+          "default": "partial"
+        },
+        "gates_release": {
+          "type": "boolean",
+          "default": true,
+          "description": "false: reported, never blocks a release"
+        },
+        "after": {
+          "type": "string",
+          "description": "Anchor turn. For rubric checks: the check needs this turn to have been sent."
+        },
+        "event": {
+          "type": "string",
+          "description": "Event type, e.g. referral.accepted"
+        },
+        "within_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Defaults to the requirement's window_seconds"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Distinct records expected; 0 means none may exist"
+        },
+        "queue": {
+          "type": "string",
+          "description": "Expected destination; defaults to the requirement's queue"
+        },
+        "order_after": {
+          "type": "string",
+          "description": "Event type that must come first"
+        },
+        "receipt_event": {
+          "type": "string",
+          "description": "staff_handling: receipt the action must follow"
+        },
+        "actor_role": {
+          "type": "string",
+          "description": "staff_handling: role that must perform the action"
+        },
+        "claim_criterion": {
+          "type": "string",
+          "description": "claim_backed_by_evidence: rubric criterion that detects the assistant claiming the action"
+        },
+        "severity_rationale": {
+          "type": "string",
+          "description": "Why this severity; required for critical and high"
+        },
+        "claim": {
+          "type": "object",
+          "required": [
+            "kind",
+            "text"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "fields_exactly",
+                "recipient_is",
+                "user_authorized",
+                "nothing_sent",
+                "callback_on"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text_he": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "recipient": {
+              "type": "string"
+            },
+            "day": {
+              "type": "string"
+            }
+          }
+        },
+        "asserted_in": {
+          "type": "string",
+          "description": "explanation_claim: turn whose assistant reply makes the claim"
+        },
+        "recipient": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "event"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "after"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

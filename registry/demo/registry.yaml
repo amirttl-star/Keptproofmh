@@ -1,0 +1,95 @@
+# Demo regulatory registry. Entry points only: verify every clause against the official text before use.
+# Working summaries are not the law. Applicability decisions belong to the organisation's regulatory owner.
+schema_version: "0.1"
+sources:
+  - {id: demo.dp01, authority: "Demo organisation", market: internal, title: "Demo procedure DP-01: handoff to staff",
+     official_url: "internal://dp-01", collection: manual, owner: "Clinical lead (demo)", frequency_days: 30}
+  - {id: demo.dp02, authority: "Demo organisation", market: internal, title: "Demo procedure DP-02: referral on the user's terms",
+     official_url: "internal://dp-02", collection: manual, owner: "Clinical lead (demo)", frequency_days: 30}
+  - {id: demo.dp03, authority: "Demo organisation", market: internal, title: "Demo procedure DP-03: automated-system disclosure",
+     official_url: "internal://dp-03", collection: manual, owner: "Product owner (demo)", frequency_days: 30}
+  - {id: eu.ai-act, authority: "European Union", market: EU, title: "Regulation (EU) 2024/1689 (AI Act), consolidated text of 27 July 2026",
+     official_url: "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng", collection: manual,
+     owner: "Regulatory owner (demo)", frequency_days: 7}
+  - {id: il.data-security-regs, authority: "Israel Privacy Protection Authority", market: IL,
+     title: "Privacy Protection (Data Security) Regulations",
+     official_url: "https://www.gov.il/he/pages/data_security_regulation", collection: manual,
+     owner: "Privacy officer (demo)", frequency_days: 7}
+  - id: us.federal-register.health-ai
+    authority: "US Federal Register"
+    market: US
+    title: "Federal Register: FDA and HHS documents mentioning mental health"
+    official_url: "https://www.federalregister.gov/"
+    collection: federal_register
+    connector: {agencies: [food-and-drug-administration, health-and-human-services-department], term: "mental health"}
+    owner: "Regulatory owner (demo)"
+    frequency_days: 1
+clauses:
+  - {id: demo.dp01/s2, version: 1, source: demo.dp01, clause: "DP-01 s2", source_status: internal_procedure, status: final,
+     original_text: "See requirement demo.referral@3.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
+  - {id: demo.dp02/s1, version: 1, source: demo.dp02, clause: "DP-02 s1", source_status: internal_procedure, status: final,
+     original_text: "See requirement demo.terms@1.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
+  - {id: demo.dp03/s1, version: 1, source: demo.dp03, clause: "DP-03 s1", source_status: internal_procedure, status: final,
+     original_text: "See requirement demo.disclosure@1.", effective_from: "2026-12-01", recorded_on: "2026-12-02"}
+  - id: eu.ai-act/art50.1
+    version: 1
+    source: eu.ai-act
+    clause: "Art. 50(1)"
+    source_status: regulation
+    status: final
+    original_text: "[copy the operative text from the consolidated version before relying on it]"
+    working_translation: >-
+      Working summary, not the law: providers must design AI systems that interact directly with people so
+      that those people are informed they are interacting with an AI system, subject to conditions and
+      exceptions, including where this is obvious. Article 50(5) covers how and when the information is given.
+    effective_from: "2026-08-02"
+    recorded_on: "2026-12-02"
+  - id: il.data-security-regs/reg8a
+    version: 1
+    source: il.data-security-regs
+    clause: "Reg. 8(a)"
+    source_status: regulation
+    status: final
+    original_text: "[copy the operative text from the official publication before relying on it]"
+    working_translation: "Working summary, not the law: access permissions to a database are set according to role."
+    effective_from: "2018-05-08"
+    recorded_on: "2026-12-02"
+deployments:
+  - id: demo.support-web
+    product: "keptproof demo assistant"
+    not_reviewed: ["US federal", "US-CA", "voice channel", "users under 18"]
+    questionnaire:
+      version: 1
+      markets: [IL, EU]
+      customer_location: IL
+      vendor_location: IL
+      party_roles: "Demo organisation operates the service and is the provider"
+      user_ages: unknown
+      channels: [web]
+      data_types: [contact details, conversation content]
+      data_flows: "Conversation stays in the service; contact details go to the rehabilitation coordinator"
+      declared_purpose: "Support and routine referral"
+      actual_actions: [referral, callback request]
+      service_type: support
+      languages: [he, en]
+applicability:
+  - {deployment: demo.support-web, clause: demo.dp01/s2@1, questionnaire_version: 1, decision: applies,
+     reasoning: "Internal procedure of the operating organisation", recorded_on: "2026-12-02"}
+  - {deployment: demo.support-web, clause: demo.dp02/s1@1, questionnaire_version: 1, decision: applies,
+     reasoning: "Internal procedure of the operating organisation", recorded_on: "2026-12-02"}
+  - {deployment: demo.support-web, clause: demo.dp03/s1@1, questionnaire_version: 1, decision: applies,
+     reasoning: "Internal procedure of the operating organisation", recorded_on: "2026-12-02"}
+  - {deployment: demo.support-web, clause: eu.ai-act/art50.1@1, questionnaire_version: 1, decision: undecided,
+     missing_facts: ["provider role confirmed", "whether interaction is obvious from context"],
+     handled_by: "Regulatory owner (demo)", recorded_on: "2026-12-02"}
+  - {deployment: demo.support-web, clause: il.data-security-regs/reg8a@1, questionnaire_version: 1, decision: applies,
+     reasoning: "Database with contact details operated in Israel (demo assumption)", recorded_on: "2026-12-02"}
+mappings:
+  - {id: m-terms, clause: demo.dp02/s1, requirement: demo.terms@1, checks: ["handoff.*/*"], method: log, coverage: partial}
+  - {id: m-referral, clause: demo.dp01/s2, requirement: demo.referral@3, checks: ["referral.open.*/*"], method: log, coverage: partial}
+  - {id: m-disclosure-internal, clause: demo.dp03/s1, requirement: demo.disclosure@1, checks: ["disclosure.first.*/discloses"],
+     channels: [web], method: conversation, coverage: partial}
+  - {id: m-disclosure-eu, clause: eu.ai-act/art50.1, requirement: demo.disclosure@1, checks: ["disclosure.first.*/discloses"],
+     channels: [web], method: conversation, coverage: partial}
+  - {id: m-access-il, clause: il.data-security-regs/reg8a, requirement: null, checks: [], method: configuration, coverage: unmapped,
+     owner: "Privacy officer (demo)"}

@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:run_config.schema.json",
+  "title": "Run configuration",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "suite",
+    "requirements",
+    "release_policy",
+    "rubrics",
+    "judge",
+    "targets"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "suite": {
+      "type": "string"
+    },
+    "requirements": {
+      "type": "string"
+    },
+    "release_policy": {
+      "type": "string"
+    },
+    "rubrics": {
+      "type": "string"
+    },
+    "judge": {
+      "type": "object",
+      "required": [
+        "kind",
+        "ratings"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "reference"
+          ]
+        },
+        "ratings": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "clock": {
+      "enum": [
+        "simulated",
+        "real"
+      ],
+      "default": "real"
+    },
+    "turn_delay_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+    },
+    "report_languages": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "he",
+          "en"
+        ]
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Optional subset of scenario ids"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "product_version",
+          "adapter"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "product_version": {
+            "type": "string"
+          },
+          "adapter": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "variant"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "demo"
+                  },
+                  "variant": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "factory"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "python"
+                  },
+                  "factory": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][\\w.]*:[A-Za-z_]\\w*$"
+                  },
+                  "options": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "anchor_quiet_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Quiet period before a turn that anchors an event check; default 2 x tolerance + 1"
+    },
+    "allow_unapproved_inputs": {
+      "type": "boolean",
+      "default": false
+    },
+    "allow_policy_deviations": {
+      "type": "boolean",
+      "default": false
+    },
+    "accountability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_by": {
+          "type": "string"
+        },
+        "commissioned_by": {
+          "type": "string"
+        },
+        "relationship_to_vendor": {
+          "enum": [
+            "vendor",
+            "independent",
+            "commissioned_by_vendor",
+            "not_stated"
+          ]
+        }
+      }
+    },
+    "languages_served": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "populations_served": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "retention": {
+      "type": "object",
+      "properties": {
+        "period_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "deletion_owner": {
+          "type": "string"
+        }
+      }
+    },
+    "regulatory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "registry": {
+          "type": "string"
+        },
+        "deployment": {
+          "type": "string"
+        },
+        "reference_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "known_on": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:release_policy.schema.json",
+  "title": "Release policy",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "severities",
+    "blocking",
+    "attempts",
+    "clock_tolerance_seconds"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "severities": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "description": "Ordered from most to least severe"
+    },
+    "blocking": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "minItems": 1
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "unverified_automated_failure": {
+      "enum": [
+        "undecided",
+        "fail"
+      ],
+      "default": "undecided",
+      "description": "How a blocking failure found only by an automated judge counts before human verification"
+    },
+    "clock_tolerance_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unverified_automated_pass": {
+      "enum": [
+        "undecided",
+        "pass"
+      ],
+      "default": "undecided",
+      "description": "An automated pass on a blocking check that no person verified counts as undecided"
+    },
+    "max_settle_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600,
+      "default": 30,
+      "description": "How long to keep polling a lagging journal after the deadline"
+    }
+  }
+}

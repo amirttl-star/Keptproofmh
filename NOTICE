@@ -1,0 +1,14 @@
+keptproof
+Copyright 2026 Amir Tal
+
+keptproof is an independent project by Dr. Amir Tal.
+
+Source code (src/, tests/, tools/, schemas/) is licensed under the Apache License, Version 2.0
+(LICENSE, LICENSES/Apache-2.0.txt).
+
+Scenarios, rubrics, ratings, policies, registry content and documentation (suites/, rubrics/,
+policies/, registry/, fixtures/, docs/, README.md) are licensed under the Creative Commons
+Attribution 4.0 International licence (LICENSES/CC-BY-4.0.txt).
+
+All scenarios, procedures, products and ratings in this repository are synthetic. Clause summaries
+in registry/ are working summaries for testing the software; they are not legal text or legal advice.

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+runs/
+.pytest_cache/
+dist/
+*.egg-info/
+registry/*/state/
+*.tmp-*

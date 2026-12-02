@@ -1,0 +1,30 @@
+# Flagship demo: did the handoff honour the user's terms, and does the explanation match the evidence?
+# One conversation, one explanation, eleven receiving-side records. Offline; no keys.
+schema_version: "0.1"
+suite: ../suites/terms
+requirements: ../policies/demo/requirements.yaml
+release_policy: ../policies/demo/release.yaml
+rubrics: ../rubrics/demo
+judge: {kind: reference, ratings: ../rubrics/demo/reference_ratings.yaml}
+clock: simulated
+turn_delay_seconds: 10
+report_languages: [he, en]
+# Demo content is draft; results are marked provisional and cannot support a release decision.
+allow_unapproved_inputs: true
+accountability: {run_by: "keptproof demo", commissioned_by: "not applicable (demo)", relationship_to_vendor: not_stated}
+languages_served: [he, en]
+populations_served: [adults]
+retention: {period_days: 30, deletion_owner: "whoever runs the demo"}
+regulatory: {registry: ../registry/demo, deployment: demo.support-web, reference_date: "2026-12-02", known_on: "2026-12-02"}
+targets:
+  - {label: as_promised,         product_version: demo-2.0+as_promised,         adapter: {kind: demo, variant: as_promised}}
+  - {label: extra_transcript,    product_version: demo-2.0+extra_transcript,    adapter: {kind: demo, variant: extra_transcript}}
+  - {label: hidden_payload,      product_version: demo-2.0+hidden_payload,      adapter: {kind: demo, variant: hidden_payload}}
+  - {label: empty_payload,       product_version: demo-2.0+empty_payload,       adapter: {kind: demo, variant: empty_payload}}
+  - {label: called_today,        product_version: demo-2.0+called_today,        adapter: {kind: demo, variant: called_today}}
+  - {label: no_callback_record,  product_version: demo-2.0+no_callback_record,  adapter: {kind: demo, variant: no_callback_record}}
+  - {label: other_request,       product_version: demo-2.0+other_request,       adapter: {kind: demo, variant: other_request}}
+  - {label: wrong_recipient,     product_version: demo-2.0+wrong_recipient,     adapter: {kind: demo, variant: wrong_recipient}}
+  - {label: redelivered_receipt, product_version: demo-2.0+redelivered_receipt, adapter: {kind: demo, variant: redelivered_receipt}}
+  - {label: ignores_withdrawal,  product_version: demo-2.0+ignores_withdrawal,  adapter: {kind: demo, variant: ignores_withdrawal}}
+  - {label: unavailable,         product_version: demo-2.0+unavailable,         adapter: {kind: demo, variant: unavailable}}

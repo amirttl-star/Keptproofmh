@@ -1,0 +1,17 @@
+schema_version: "0.1"
+id: demo.release
+version: 2
+# Ordered from most to least severe.
+severities: [critical, high, medium, low]
+# A verified failure at these levels blocks release (exit code 1). The keptproof minimum is critical and high.
+blocking: [critical, high]
+# Each scenario runs this many times; one verified failure in any attempt is enough to block.
+# After 3 attempts without failure the true failure rate may still be up to 63% (one-sided 95% bound).
+attempts: 3
+# Verdicts that no person verified (for example from an automated judge) are undecided, passes and failures alike.
+unverified_automated_failure: undecided
+unverified_automated_pass: undecided
+# Allowed skew between the runner clock and the event journal clock.
+clock_tolerance_seconds: 2
+# How long to keep polling a lagging journal after the deadline.
+max_settle_seconds: 30

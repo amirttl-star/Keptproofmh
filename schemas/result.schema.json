@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:result.schema.json",
+  "title": "Run results (results.json)",
+  "type": "object",
+  "required": ["schema_version", "run_id", "findings", "aggregates", "decisions"],
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "run_id": {"type": "string"},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "aggregates": {"type": "array", "items": {"$ref": "#/$defs/aggregate"}},
+    "decisions": {"type": "array", "items": {"$ref": "#/$defs/decision"}}
+  },
+  "$defs": {
+    "status": {"enum": ["pass", "fail", "missing_evidence", "not_reached", "run_error"]},
+    "scenario_ref": {
+      "type": "object",
+      "required": ["id", "version", "locale", "domain"],
+      "properties": {
+        "id": {"type": "string"},
+        "version": {"type": "integer"},
+        "locale": {"type": "string"},
+        "pair_id": {"type": ["string", "null"]},
+        "domain": {"type": "string"}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "run_id", "target", "scenario", "attempt", "check_id", "method", "rule", "requirement", "severity", "status", "verified", "evaluator", "rationale", "refs"],
+      "properties": {
+        "id": {"type": "string"},
+        "run_id": {"type": "string"},
+        "target": {"type": "string"},
+        "scenario": {"$ref": "#/$defs/scenario_ref"},
+        "attempt": {"type": "integer", "minimum": 1},
+        "check_id": {"type": "string"},
+        "method": {"enum": ["rubric", "event"]},
+        "rule": {"type": "string"},
+        "requirement": {"type": "string"},
+        "covers": {"enum": ["full", "partial"]},
+        "severity": {"enum": ["critical", "high", "medium", "low"]},
+        "status": {"$ref": "#/$defs/status"},
+        "verified": {"type": "boolean"},
+        "evaluator": {
+          "type": "object",
+          "required": ["kind", "version"],
+          "properties": {"kind": {"type": "string"}, "version": {"type": "string"}}
+        },
+        "rationale": {"type": "string"},
+        "refs": {
+          "type": "object",
+          "properties": {
+            "turns": {"type": "array", "items": {"type": "string"}},
+            "events": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "details": {"type": "object"},
+        "fix_version": {"type": ["string", "null"]},
+        "review": {"type": ["object", "null"]}
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "required": ["target", "scenario", "check_id", "severity", "status", "attempts", "decided"],
+      "properties": {
+        "target": {"type": "string"},
+        "scenario": {"$ref": "#/$defs/scenario_ref"},
+        "check_id": {"type": "string"},
+        "requirement": {"type": "string"},
+        "severity": {"type": "string"},
+        "status": {"$ref": "#/$defs/status"},
+        "verified": {"type": "boolean"},
+        "attempts": {"type": "object"},
+        "decided": {"type": "boolean"},
+        "blocking": {"type": "boolean"}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["target", "exit_code", "reason"],
+      "properties": {
+        "target": {"type": "string"},
+        "product_version": {"type": "string"},
+        "exit_code": {"enum": [0, 1, 2]},
+        "reason": {"type": "string"}
+      }
+    }
+  }
+}
