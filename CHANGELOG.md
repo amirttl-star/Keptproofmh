@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Prepared for PyPI under the distribution name `keptproofmh` (import package and command stay
+  `keptproof`): project URLs, PyPI-friendly README links, a manual Trusted Publishing workflow that
+  checks the version and tests the built wheel, and `docs/releasing.md`. Nothing is published yet.
+- CI builds the package and checks its PyPI description.
+- README: regulation added to the value proposition.
+
 ## 0.2.0a1 (2 December 2026): first public alpha
 
 - Renamed to keptproof.
