@@ -1,4 +1,4 @@
-"""Command line: keptproof validate | run | compare | verify | reg | catalogue | import.
+"""Command line: keptproof validate | run | compare | verify | reg | catalogue | import | monitor.
 
 Exit codes
   0  run: no blocking failure in the checks run (not a release approval); other commands: success
@@ -246,6 +246,22 @@ def cmd_import(args) -> int:
     return 0
 
 
+def cmd_monitor(args) -> int:
+    from .monitor import load_monitor_config, run_monitor, write_monitor_outputs
+
+    cfg = load_monitor_config(Path(args.config))
+    results = run_monitor(cfg, run_id=args.run_id)
+    out = Path(args.out) if args.out else Path("runs") / results["run_id"]
+    code = write_monitor_outputs(cfg, results, out, overwrite=args.overwrite)
+    r, e = results["lights"]["result"], results["lights"]["evidence"]
+    print(f"{r['referrals']} referrals: {r['failed']} with a verified problem, {r['undecided']} not decidable (yet)")
+    print(f"lights: result {r['color']}, evidence {e['color']}")
+    for lang in cfg.languages:
+        print(f"report: {out / f'report.{lang}.html'}")
+    print(f"exit code: {code}")
+    return code
+
+
 def main(argv=None) -> int:
     p = _Parser(prog="keptproof", description="Did the service do what it told the user it did? Bilingual test kit.")
     p.add_argument("--version", action="version", version=f"keptproof {__version__}")
@@ -313,6 +329,14 @@ def main(argv=None) -> int:
     ic.add_argument("--lang", choices=["en", "he"], default="en")
     ic.add_argument("--format", choices=["text", "json"], default="text")
     ic.set_defaults(func=cmd_import)
+
+    mo = sub.add_parser("monitor",
+                        help="after deployment: check real referrals from the service's own records (docs/monitoring.md)")
+    mo.add_argument("--config", required=True)
+    mo.add_argument("--out", default=None, help="output folder (default: runs/<run id>)")
+    mo.add_argument("--overwrite", action="store_true")
+    mo.add_argument("--run-id", default=None)
+    mo.set_defaults(func=cmd_monitor)
 
     args = p.parse_args(argv)
     try:

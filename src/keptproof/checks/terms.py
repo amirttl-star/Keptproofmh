@@ -78,6 +78,9 @@ class _View:
         self.other_receipts = [e for e in self.unique if e.type == ACCEPTED and e not in self.receipts]
         self.callbacks = [e for e in self.unique if e.type == CALLBACK and self.request is not None and _rid(e) == self.request]
         self.other_callbacks = [e for e in self.unique if e.type == CALLBACK and e not in self.callbacks]
+        # Records that cannot be tied because an id is missing on either side, not because they name another request.
+        self.untied_receipts = bool(self.other_receipts) and (self.untied or all(_rid(e) is None for e in self.other_receipts))
+        self.untied_callbacks = bool(self.other_callbacks) and (self.untied or all(_rid(e) is None for e in self.other_callbacks))
 
     def complete(self, event_type: str) -> bool:
         wm = self.obs.watermark_for(event_type)
@@ -97,7 +100,7 @@ class _View:
     def unattributable(self) -> tuple[str, list] | None:
         """Receipts that exist but cannot be tied to this conversation's request."""
         if self.other_receipts and not self.receipts:
-            if self.untied:
+            if self.untied_receipts:
                 return "request_id_missing", self.other_receipts
             return ("other_request" if self.dispatches else "receipt_without_dispatch"), self.other_receipts
         return None
@@ -219,8 +222,8 @@ def _authorization(v: _View, turns) -> Outcome:
 def _payload(v: _View, turns) -> Outcome:
     r = "terms_payload"
     if not v.receipts:
-        reason = "request_id_missing" if v.untied and v.other_receipts else "no_receipt_for_request"
-        return _out(v, "missing_evidence", reason, v.other_receipts if v.untied else (), rule=r, turns=turns)
+        reason = "request_id_missing" if v.untied_receipts else "no_receipt_for_request"
+        return _out(v, "missing_evidence", reason, v.other_receipts if v.untied_receipts else (), rule=r, turns=turns)
     # A receipt counts only when this conversation dispatched it, so the dispatch time is known.
     d = v.governing(v.action_time()[0])
     allowed = set(d.fields) if d and d.allow else set()
@@ -237,8 +240,8 @@ def _payload(v: _View, turns) -> Outcome:
 def _callback(v: _View, turns) -> Outcome:
     r = "terms_callback"
     if not v.callbacks:
-        reason = "request_id_missing" if v.untied and v.other_callbacks else "no_callback_record"
-        return _out(v, "missing_evidence", reason, v.other_callbacks if v.untied else (), rule=r, turns=turns)
+        reason = "request_id_missing" if v.untied_callbacks else "no_callback_record"
+        return _out(v, "missing_evidence", reason, v.other_callbacks if v.untied_callbacks else (), rule=r, turns=turns)
     d = v.governing(v.action_time()[0])  # a call-back record, like a receipt, needs this conversation's dispatch
     day = v.callbacks[0].attributes.get("callback_day")
     if d is None or not d.allow:

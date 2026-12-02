@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Monitoring on real records, narrowly.** The specification excluded live monitoring. A critical
+  review of the value proposition found that deploying organisations, the likely buyers, ask for
+  evidence after go-live, not only before, and that a pre-release check alone is a weak reason to
+  adopt a tool. Monitoring was added under conditions that keep it a records check, not a surveillance
+  tool: records only, with a closed attribute list that cannot hold conversation content; a named
+  approval, a retention period and an organisation-held pseudonymisation key, each required before
+  any record is read; outputs that show pseudonyms, roles and days; no network. The same rules decide
+  each referral, so a month of production records and a pre-release run are judged alike. A record
+  type the service does not log is unknown (`consent_not_logged`), and a referral still inside its
+  window is not decidable yet.
+- **Positioning.** The mechanism (comparing what an agent said with what the system recorded) is not
+  unique, and the README now says so. What keptproof claims as its own is the domain layer: consent
+  semantics for mental health referrals, bilingual clinical scenarios, the readiness judgement and the
+  link to the privacy requirement tested. Regulation is presented privacy-first; the catalogue is
+  context. The status line states that the value is unvalidated.
 - **Two traffic lights, no safety rating.** A one-glance summary was requested. keptproof does not
   measure safety: it checks whether what the assistant said matches the records and the user's terms,
   in scripted synthetic conversations, with few attempts (no failure in three still allows a true

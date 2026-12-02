@@ -1,6 +1,28 @@
 # Changelog
 
 ## Unreleased
+- Monitoring mode (`keptproof monitor`, `docs/monitoring.md`): after deployment, check real referrals
+  from an export of the service's own records, inside the organisation, with the same rules. Five
+  record types (consent, dispatch, receipt, call back, confirmation to the person); a closed list of
+  attributes, so no conversation content can be mapped. The run refuses to start without a named
+  approval (`governance`), `retention` and a pseudonymisation key of 16+ characters from an
+  environment variable; every identifier in the outputs is an HMAC pseudonym, recipients are shown
+  only when they are declared roles, and times are shown as days. The report gives two lights, results
+  by check, the referrals that need attention, what the records can establish, and what the report
+  does not show. Exit codes 0 green, 1 red, 2 amber. A referral inside its window at the end of the
+  export is "not decidable yet"; when consent is not logged, checks are undecided
+  (`consent_not_logged`), never failed. Synthetic example: `examples/monitor/`, `fixtures/monitor.yaml`,
+  `tools/build_monitor_example.py`.
+- Terms rules 0.3 also report a receipt or call back that carries no request id, while the dispatch
+  has one, as `request_id_missing` instead of a record of another request. No result in the demos
+  changes.
+- README: a new opening line and explicit scope (statements about actions on a person's information,
+  not clinical quality or safety); a status line saying the value is a hypothesis not yet validated
+  in a real deployment; the three moments (before release, choosing a vendor, after deployment) and
+  who asks at each; regulation led by privacy and consent, with the source catalogue as context; and a
+  comparison with agent audit and observability tools that states what is generic and what is not.
+- `docs/data-handling.md` and `SECURITY.md` describe monitoring as the one use with real records and
+  its conditions.
 - The report opens with two traffic lights per target, each answering one narrow question and
   showing its sample size: (1) did the service do what it told the user, on the user's terms? (from
   the record-based checks and the release decision); (2) can the records check what the assistant

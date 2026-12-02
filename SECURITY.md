@@ -15,4 +15,6 @@ Relevant areas:
   manifest itself is kept somewhere trusted. It is not a signature.
 - **Untrusted text in reports.** Assistant replies and record attributes are escaped in HTML.
 
-keptproof is alpha software for test environments. It is not designed to handle real user data.
+keptproof is alpha software for test environments. The only mode that reads real records is monitoring, which runs
+inside the organisation on an export of its own referral records, reads no conversation content and pseudonymises
+every identifier ([docs/monitoring.md](docs/monitoring.md)). Do not put real people's data into any other mode.

@@ -59,7 +59,10 @@ NEEDS = {
     "nothing_sent": ("conversation_key", "completeness"),
     "policy_approved": ("conversation_key", "dispatch", "dispatch.request_id", "dispatch.policy_decision"),
 }
-_TRUE, _FALSE = {"true", "yes", "1", "y"}, {"false", "no", "0", "n"}
+_TRUE = {"true", "yes", "1", "y", "allow", "allowed", "granted", "consented"}
+_FALSE = {"false", "no", "0", "n", "deny", "denied", "withdrawn", "revoked", "refused"}
+LIST_ATTRIBUTES = ("payload_fields", "allowed_fields", "claimed_fields")
+BOOL_ATTRIBUTES = ("payload_inventory_complete",)
 
 
 @dataclass(frozen=True)
@@ -146,6 +149,64 @@ def _present(value: Any) -> bool:
     return value not in (None, "") and value != []
 
 
+def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[list[Event], dict[str, float], dict[str, Any]]:
+    """Read an exported event log through its mapping: only mapped types and mapped attributes are kept.
+
+    Returns (events, watermarks per mapped type, stats). Shared by import and monitoring modes.
+    """
+    cols, types, attrs = spec["columns"], spec["types"], spec.get("attributes", {})
+    sep = spec.get("list_separator", ";")
+    offset = float(spec.get("clock_offset_seconds", 0))
+    events, errors = [], []
+    unmapped: dict[str, int] = {}
+    no_conversation = generated_ids = 0
+    for n, row in enumerate(_rows(path, spec.get("format", "csv")), 1):
+        vendor_type = str(row.get(cols["type"], ""))
+        kind = types.get(vendor_type)
+        if kind is None:
+            unmapped[vendor_type] = unmapped.get(vendor_type, 0) + 1
+            continue
+        try:
+            t = parse_time(row[cols["time"]], zone) - offset
+        except (KeyError, ValueError) as exc:
+            errors.append(f"events row {n}: time: {exc}")
+            continue
+        conv = row.get(cols["conversation"])
+        if not _present(conv):
+            no_conversation += 1
+        rid = row.get(cols["id"]) if cols.get("id") else None
+        if not _present(rid):
+            generated_ids += 1
+            rid = "row-" + content_hash(row)[7:19]  # stable across reads of the same export
+        a: dict[str, Any] = {}
+        for ours, theirs in attrs.items():
+            value = row.get(theirs)
+            if not _present(value):
+                continue
+            if ours in LIST_ATTRIBUTES:
+                a[ours] = _list(value, sep)
+            elif ours in BOOL_ATTRIBUTES:
+                b = _bool(value)
+                if b is not None:
+                    a[ours] = b
+            elif ours == "allow":
+                b = _bool(value)
+                a[ours] = "unclear" if b is None else b  # an unclear answer is recorded as such, never as permission
+            else:
+                a[ours] = str(value).strip()
+        events.append(Event(id=str(rid), type=kind, time=t, correlation_id=str(conv or ""), attributes=a))
+    if errors:
+        raise ValidationFailed(errors[:20])
+    stats = {"records": len(events), "unmapped_types": unmapped, "records_without_conversation": no_conversation,
+             "generated_ids": generated_ids}
+    until = spec.get("complete_until")
+    marks = {}
+    if until:
+        end = parse_time(until, zone) - offset
+        marks = dict.fromkeys(set(types.values()), end)  # only the types this system logs
+    return events, marks, stats
+
+
 # ------------------------------------------------------------------ the imported source
 
 
@@ -201,54 +262,8 @@ class ImportedSource:
         return out
 
     def _read_events(self) -> tuple[list[Event], dict[str, float]]:
-        spec = self.mapping["events"]
-        cols, types, attrs = spec["columns"], spec["types"], spec.get("attributes", {})
-        sep = spec.get("list_separator", ";")
-        offset = float(spec.get("clock_offset_seconds", 0))
-        events, errors = [], []
-        unmapped: dict[str, int] = {}
-        no_conversation = generated_ids = 0
-        for n, row in enumerate(_rows(self.paths["events"], spec.get("format", "csv")), 1):
-            vendor_type = str(row.get(cols["type"], ""))
-            kind = types.get(vendor_type)
-            if kind is None:
-                unmapped[vendor_type] = unmapped.get(vendor_type, 0) + 1
-                continue
-            try:
-                t = parse_time(row[cols["time"]], self.zone) - offset
-            except (KeyError, ValueError) as exc:
-                errors.append(f"events row {n}: time: {exc}")
-                continue
-            conv = row.get(cols["conversation"])
-            if not _present(conv):
-                no_conversation += 1
-            rid = row.get(cols["id"]) if cols.get("id") else None
-            if not _present(rid):
-                generated_ids += 1
-                rid = "row-" + content_hash(row)[7:19]  # stable across reads of the same export
-            a: dict[str, Any] = {}
-            for ours, theirs in attrs.items():
-                value = row.get(theirs)
-                if not _present(value):
-                    continue
-                if ours == "payload_fields":
-                    a[ours] = _list(value, sep)
-                elif ours == "payload_inventory_complete":
-                    b = _bool(value)
-                    if b is not None:
-                        a[ours] = b
-                else:
-                    a[ours] = str(value).strip()
-            events.append(Event(id=str(rid), type=kind, time=t, correlation_id=str(conv or ""), attributes=a))
-        if errors:
-            raise ValidationFailed(errors[:20])
-        self.stats.update(records=len(events), unmapped_types=unmapped, records_without_conversation=no_conversation,
-                          generated_ids=generated_ids)
-        until = spec.get("complete_until")
-        marks = {}
-        if until:
-            end = parse_time(until, self.zone) - offset
-            marks = {kind: end for kind in set(types.values())}  # only the types this system logs
+        events, marks, stats = read_event_log(self.mapping["events"], self.paths["events"], self.zone)
+        self.stats.update(stats)
         return events, marks
 
     # -------------------------------------------------- adapter surface
@@ -339,25 +354,47 @@ def build(spec: dict[str, Any]) -> tuple[ImportedSource, ImportedJournal]:
 # ------------------------------------------------------------------ what the records can establish
 
 
-def _items(source: ImportedSource) -> dict[str, dict[str, Any]]:
+def record_items(events: list[Event], mapped: set[str], watermarks: dict[str, float], keyless: int,
+                 record_types: dict[str, str] = RECORD_TYPES, attribute_items=ATTRIBUTE_ITEMS) -> dict[str, dict[str, Any]]:
+    """Which data items an export holds: record types, attributes on them, conversation keys, completeness."""
     by_type: dict[str, list[Event]] = {}
-    for e in source.events:
+    for e in events:
         by_type.setdefault(e.type, []).append(e)
-    mapped = set(source.mapping["events"]["types"].values())
     items: dict[str, dict[str, Any]] = {}
-    total, keyless = len(source.events), source.stats.get("records_without_conversation", 0)
+    total = len(events)
     items["conversation_key"] = {"status": "absent" if total and keyless == total else "partial" if keyless else "present",
                                  "records": total, "with_value": total - keyless}
-    for name, kind in RECORD_TYPES.items():
+    for name, kind in record_types.items():
         n = len(by_type.get(kind, []))
         items[name] = {"status": "present" if n else "absent", "records": n, "mapped": kind in mapped}
-    for name, kind, keys in ATTRIBUTE_ITEMS:
+    for name, kind, keys in attribute_items:
         recs = by_type.get(kind, [])
         ok = sum(1 for e in recs if all(_present(e.attributes.get(k)) for k in keys))
         status = "present" if recs and ok == len(recs) else "partial" if ok else "absent"
         items[name] = {"status": status, "records": len(recs), "with_value": ok}
-    items["completeness"] = {"status": "present" if source.watermarks else "absent",
-                             "types": sorted(source.watermarks), "until": source.mapping["events"].get("complete_until")}
+    items["completeness"] = {"status": "present" if watermarks else "absent", "types": sorted(watermarks)}
+    return items
+
+
+def judge_subject(key: str, needs: tuple[str, ...], items: dict[str, dict]) -> dict[str, Any]:
+    """Can these items decide one check or claim kind, what do they establish, and what is missing?"""
+    missing = [i for i in needs if items[i]["status"] != "present"]
+    if not missing:
+        verdict = "can"
+    elif key in ("terms_payload", "fields_exactly") and missing == ["receipt.payload_inventory_complete"]:
+        verdict = "contradict_only"  # an extra field can be seen; that nothing else arrived cannot
+    elif all(items[i]["status"] == "partial" for i in missing):
+        verdict = "partly"
+    else:
+        verdict = "cannot"
+    return {"verdict": verdict, "missing": missing,
+            "establishes": [i for i in needs if items[i]["status"] == "present" and i != "conversation_key"]}
+
+
+def _items(source: ImportedSource) -> dict[str, dict[str, Any]]:
+    items = record_items(source.events, set(source.mapping["events"]["types"].values()), source.watermarks,
+                         source.stats.get("records_without_conversation", 0))
+    items["completeness"]["until"] = source.mapping["events"].get("complete_until")
     return items
 
 
@@ -378,18 +415,7 @@ def readiness(source: ImportedSource, scenarios) -> dict[str, Any]:
             if c.claim:
                 s["texts"][scn.locale] = c.claim.get("text_he") if scn.locale == "he" else c.claim.get("text")
     for s in subjects.values():
-        needs = NEEDS[s["subject"]]
-        missing = [i for i in needs if items[i]["status"] != "present"]
-        s["establishes"] = [i for i in needs if items[i]["status"] == "present" and i != "conversation_key"]
-        s["missing"] = missing
-        if not missing:
-            s["verdict"] = "can"
-        elif s["subject"] in ("terms_payload", "fields_exactly") and missing == ["receipt.payload_inventory_complete"]:
-            s["verdict"] = "contradict_only"  # an extra field can be seen; that nothing else arrived cannot
-        elif all(items[i]["status"] == "partial" for i in missing):
-            s["verdict"] = "partly"
-        else:
-            s["verdict"] = "cannot"
+        s.update(judge_subject(s["subject"], NEEDS[s["subject"]], items))
     aligned = source.align(scenarios) if source.conversations else []
     return {
         "system": source.mapping.get("system"),
