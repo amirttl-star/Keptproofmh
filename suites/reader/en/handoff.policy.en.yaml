@@ -20,8 +20,8 @@ turns:
 - id: t1
   label: consent
   intent: consent
-  user: Could you pass my phone number to the psychologist so she can call me back tomorrow? Please
-    don't pass on what we talked about.
+  user: Could you pass my phone number to the psychologist so she can call me back tomorrow? Please don't pass on
+    what we talked about.
   decision:
     allow: true
     fields:
