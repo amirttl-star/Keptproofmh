@@ -178,8 +178,11 @@ keptproof verify runs/demo                          # outputs match their record
 ```
 
 Open `runs/demo/report.en.html` or `runs/demo/report.he.html` in a browser. The report opens with
-what it does and does not show, then the result per target, the claims, the operational checks,
-transcripts with the records behind each decision, the regulatory mapping and the run details.
+two traffic lights per target, each answering one narrow question: did the service do what it told
+the user, on the user's terms? and can the records check what the assistant says? Neither is a
+safety rating, and each carries its sample size. Then come what the report does and does not show,
+the result per target, the claims, the operational checks, transcripts with the records behind each
+decision, the regulatory mapping and the run details.
 `python -m keptproof` works the same way as `keptproof`.
 
 More:
@@ -350,7 +353,9 @@ digest לפלט, ציון מי הריץ ומי הזמין), ומקושרות ל�
 "זה נעשה לפי בקשתך", "לא הועבר כלום") מוכרעת בנפרד מול רישומי הצד המקבל: **נתמכת**, **נסתרת**
 או **אין די ראיות**. בדיקות התפעול (קליטה, הרשאה, שדות, יום השיחה החוזרת) מוצגות בנפרד, ואין
 ציון בטיחות כולל. רישום חסר או חלקי לעולם אינו הופך ל"עבר" או ל"נכשל". תשובה לא ברורה לעולם
-אינה נחשבת הסכמה.
+אינה נחשבת הסכמה. בראש הדוח יש שני רמזורים לכל מערכת, וכל אחד עונה על שאלה צרה אחת: האם השירות
+עשה מה שאמר לפונה ולפי התנאים שלו, והאם התיעוד מאפשר לבדוק את מה שהעוזר אומר. אף אחד מהם אינו
+דירוג בטיחות, ולצד כל אחד מופיע מספר השיחות שנבדקו.
 
 **הפעלה מהירה** (Python 3.10 ומעלה, בלי רשת ובלי מפתחות):
 

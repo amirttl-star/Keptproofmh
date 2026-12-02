@@ -1,5 +1,21 @@
 # Decisions and departures from the specification
 
+## Unreleased
+
+- **Two traffic lights, no safety rating.** A one-glance summary was requested. keptproof does not
+  measure safety: it checks whether what the assistant said matches the records and the user's terms,
+  in scripted synthetic conversations, with few attempts (no failure in three still allows a true
+  failure rate up to 63%). A "safety" light would be read as approval. The report therefore opens
+  with two lights, each tied to one question and to its sample size: (1) did the service do what it
+  told the user, on the user's terms? red when a record-based check failed or the release decision
+  found a verified blocking failure, amber when anything is undecided, green when nothing is;
+  (2) can the records check what the assistant says? only for import targets, red when they cannot
+  show what was received or by whom. The words "safe" and "compliant" never appear in a light.
+- **Import mode** replays exported conversations instead of adding a generic file adapter, so the
+  same rules, report and verification apply, and the readiness analysis can use the mapping to tell
+  a type the system does not log from a record that is absent.
+- **Terms rules 0.3**: two records without a request id are not a match.
+
 ## 0.2.0a1
 
 - Renamed from the working name to keptproof.

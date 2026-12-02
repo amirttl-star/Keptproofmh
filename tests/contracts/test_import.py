@@ -100,6 +100,23 @@ def test_report_says_what_the_records_can_establish_in_both_languages(imported):
     assert set(files) == {"mapping", "transcript", "events", "review"} and files["events"]["sha256"].startswith("sha256:")
 
 
+def test_two_lights_answer_two_narrow_questions(imported):
+    _, out, results = imported
+    colours = {k: (v["result"]["color"], v["evidence"]["color"]) for k, v in results["lights"].items()}
+    assert colours == {"vendor_a_full": ("green", "green"), "vendor_b_sent_only": ("amber", "red"),
+                       "vendor_c_no_request_id": ("amber", "red")}
+    b = results["lights"]["vendor_b_sent_only"]
+    assert b["evidence"]["missing"][:2] == ["dispatch.request_id", "receipt"]   # what was received comes first
+    assert b["result"]["claims"] == {"supported": 2, "contradicted": 0, "undecided": 4}  # the claim not made is left out
+    questions = (("en", "Did the service do what it told the user", "Can the records check what the assistant says?", "safe"),
+                 ("he", "האם השירות עשה מה שאמר לפונה", "האם התיעוד מאפשר לבדוק את מה שהעוזר אומר?", "בטוח"))
+    for lang, q1, q2, never in questions:
+        html = (out / f"report.{lang}.html").read_text(encoding="utf-8")
+        top = html.split("<h2>")[1]
+        assert q1 in top and q2 in top
+        assert f" {never} " not in top.lower()   # a light is never called a safety rating in its own words
+
+
 # ------------------------------------------------------------------ readiness
 
 
@@ -194,6 +211,12 @@ def test_mapping_must_attest_a_test_environment(repo):
 def test_import_mode_refuses_scenarios_that_need_ratings(repo):
     edit(repo / "fixtures/import.yaml", lambda d: d.update(suite="../suites/referral"))
     assert main(["run", "--config", str(repo / "fixtures/import.yaml"), "--out", str(repo / "o")]) == 3
+
+
+def test_import_check_prints_the_evidence_light(capsys):
+    assert main(["import", "check", "--config", str(ROOT / "fixtures/import.yaml")]) == 0
+    lines = [x for x in capsys.readouterr().out.splitlines() if x.startswith("  2. ")]
+    assert [x.split("? ")[1].split(" ·")[0] for x in lines] == ["Green", "Red", "Red"]
 
 
 def test_log_only_check_and_run_without_transcript(repo, tmp_path, capsys):

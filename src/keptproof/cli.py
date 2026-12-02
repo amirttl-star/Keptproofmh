@@ -196,6 +196,7 @@ def cmd_import(args) -> int:
     from .adapters.imported import readiness, review_template
     from .i18n import m
     from .i18n import t as tr
+    from .lights import evidence_light
     from .loader import load_config, load_suite
 
     config = load_config(Path(args.config))
@@ -223,7 +224,9 @@ def cmd_import(args) -> int:
     for label, r in report.items():
         conv, done = r["conversations"], r["items"]["completeness"]
         can = sum(1 for x in r["subjects"] if x["verdict"] == "can")
+        light = evidence_light(r)
         print(label)
+        print(f"  2. {tr(lang, 'light_q2')} {tr(lang, 'le_' + light['color']).format(can=light['can'], total=light['total'])}")
         print("  " + tr(lang, "imp_headline").format(system=r["system"], can=can, total=len(r["subjects"]),
                                                      cannot=len(r["subjects"]) - can))
         print("  " + tr(lang, "imp_counts").format(found=conv["found"], matched=conv["matched"], records=r["records"]["records"]))

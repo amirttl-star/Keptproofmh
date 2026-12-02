@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- The report opens with two traffic lights per target, each answering one narrow question and
+  showing its sample size: (1) did the service do what it told the user, on the user's terms? (from
+  the record-based checks and the release decision); (2) can the records check what the assistant
+  says? (import targets; grey for live runs, which are not assessed). Neither is a safety rating.
+  `results.json` carries them under `lights`; `keptproof import check` prints the second.
 - Import mode: run the same check on a vendor's own test system with no adapter code. The vendor runs
   the reader script and sends the transcript and its event log; a mapping file (`kind: import`)
   translates file formats (CSV, JSON lines, JSON), column names, event names and attributes; a review

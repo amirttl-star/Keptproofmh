@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from html import escape
 from importlib import metadata
 from pathlib import Path
@@ -22,6 +23,7 @@ from .checks.events import EVENT_RULES, RULE_VERSION
 from .checks.terms import RULE_VERSION as TERMS_RULE_VERSION
 from .checks.terms import TERMS_RULES
 from .i18n import m, reason_template, t
+from .lights import lights
 from .loader import schema_dir
 from .policy import aggregate, decide, overall_exit, summarise
 from .runner import AttemptRecord, RunResult
@@ -188,6 +190,8 @@ def build_results(res: RunResult, package: dict | None) -> dict[str, Any]:
         out["regulatory"]["catalogue"] = package.get("catalogue")
     if res.imports:
         out["imports"] = res.imports
+    conversations = Counter(r.target for r in res.records if r.session_id is not None)
+    out["lights"] = lights(decisions, aggs, findings, conversations, res.imports)
     return out
 
 
@@ -207,6 +211,7 @@ th{font-weight:600;background:var(--soft)}table.fixed{table-layout:fixed}
 .badge{display:inline-block;padding:.05rem .5rem;border-radius:1rem;font-size:.85rem;font-weight:600;border:1px solid currentColor}
 .s-pass,.c-SUPPORTED{color:var(--pass)}.s-fail,.c-CONTRADICTED{color:var(--fail)}.s-missing_evidence,.s-not_reached,.s-run_error,.c-INSUFFICIENT_EVIDENCE,.c-ERROR{color:var(--warn)}
 .d0{color:var(--pass)}.d1{color:var(--fail)}.d2{color:var(--warn)}
+.light{font-size:1.35rem;line-height:1;vertical-align:-.1rem}.l-red{color:var(--fail)}.l-amber{color:var(--warn)}.l-green{color:var(--pass)}.l-grey{color:var(--muted)}
 bdi.id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em;background:var(--soft);padding:0 .25rem;border-radius:3px;white-space:nowrap}
 bdi.long,table.fixed bdi.id{white-space:normal;overflow-wrap:anywhere}
 .turn{border:1px solid var(--line);border-radius:8px;padding:.5rem .75rem;margin:.5rem 0}.who{font-weight:600;font-size:.85rem;color:var(--muted)}
@@ -450,6 +455,42 @@ def _ltr(text: str) -> str:
     return _TOKEN.sub(lambda mt: f'<bdi dir="ltr">{mt.group(0)}</bdi>', escape(text))
 
 
+def _light(lang: str, color: str, label: str, details: list[str]) -> str:
+    dot = f"<span class='light l-{color}' role='img' aria-label='{escape(m(lang, 'light_color', color))}'>●</span>"
+    return (f"{dot} <b>{escape(label)}</b>" + "".join(f"<br><span class='muted'>{_ltr(d)}</span>" for d in details))
+
+
+def _lights_section(lang: str, results: dict, targets) -> str:
+    """Two narrow questions per target, answered first. Neither light is a safety rating."""
+    lights = results.get("lights") or {}
+    if not lights:
+        return ""
+    lim = results["summary"]["limitations"]
+    versions = {tg.label: tg.product_version for tg in targets}
+    h = [f"<h2>{escape(t(lang, 'lights_title'))}</h2><p class='note'>{escape(t(lang, 'lights_note'))}</p>",
+         "<table class='fixed'><colgroup><col style='width:20%'><col style='width:40%'><col style='width:40%'></colgroup><tr>"
+         f"<th>{escape(t(lang, 'target'))}</th><th>1. {escape(t(lang, 'light_q1'))}</th><th>2. {escape(t(lang, 'light_q2'))}</th></tr>"]
+    for label, pair in lights.items():
+        r, e = pair["result"], pair["evidence"]
+        rl = t(lang, f"lr_{r['color']}").format(n=r["conversations"])
+        rd = [t(lang, "lr_detail").format(s=r["claims"]["supported"], c=r["claims"]["contradicted"], u=r["claims"]["undecided"],
+                                          f=r["failed"], d=r["undecided"], k=r["checks"])]
+        if r["color"] == "green":
+            rd.append(t(lang, "lr_bound").format(attempts=lim["attempts"], bound=f"{lim['failure_rate_upper_bound_95']:.0%}"))
+        if r["provisional"]:
+            rd.append(t(lang, "lr_provisional"))
+        el = t(lang, f"le_{e['color']}").format(can=e.get("can"), total=e.get("total"))
+        ed = []
+        if e.get("missing"):
+            items = [m(lang, "imp_item", i) for i in e["missing"]]
+            more = f" (+{len(items) - 4})" if len(items) > 4 else ""
+            ed.append(t(lang, "le_missing").format(items=", ".join(items[:4]) + more))
+        h.append(f"<tr><td>{_id(label)}<br><span class='muted'>{_id(versions.get(label, ''))}</span></td>"
+                 f"<td>{_light(lang, r['color'], rl, rd)}</td><td>{_light(lang, e['color'], el, ed)}</td></tr>")
+    h.append("</table>")
+    return "\n".join(h)
+
+
 def _imports_section(lang: str, imports: dict | None) -> str:
     """Import mode: for each check and claim, what the exported records can establish and what is missing."""
     if not imports:
@@ -608,6 +649,7 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
         h.append(f'<p class="banner">{escape(t(lang, "provisional"))}</p>')
     if res.clock_kind == "simulated":
         h.append(f'<p class="note">{escape(t(lang, "simulated"))}</p>')
+    h.append(_lights_section(lang, results, res.config.targets))
     if res.warnings:
         h.append(f"<details><summary>{escape(t(lang, 'warnings'))} ({len(res.warnings)})</summary><ul>"
                  + "".join(f'<li><bdi dir="ltr">{escape(w)}</bdi></li>' for w in res.warnings) + "</ul></details>")
