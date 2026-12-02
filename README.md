@@ -14,6 +14,21 @@ after the person withdrew. keptproof does not assess clinical quality, risk asse
 or the safety of replies; clinical review and safety evaluations cover those. The alpha covers one
 case end to end, a routine referral.
 
+**For a monitoring pilot.** LLM observability and evals examine model traces and responses. Real-time
+gateways allow or block requests in flight. keptproof works after the referral: it compares structured
+consent, dispatch, receipt and confirmation records. It checks field names without reading their values
+or conversation transcripts. Identifiers in the output are pseudonymised with an organisation-held
+HMAC key. An `undecided` check identifies a question the available evidence cannot answer.
+
+For example, map `events.columns.conversation` to the partner's `case_id` to group records, and
+`events.attributes.request_id` to `referral_uuid` to link a dispatch to its receipt. Map both roles
+to one column only if the source system uses the same ID for both purposes. Unmapped event types
+such as the demo's `CHAT_STARTED` are ignored by the checks and counted in the readiness report.
+
+A first pilot can use only the organisation's internal referral procedure. Regulatory and other
+source references document which requirements the organisation chose to apply. They do not
+constitute legal advice or compliance certification.
+
 **Status.** Public alpha (0.2.0a1), an independent project by Dr. Amir Tal. The value of these checks
 is a hypothesis: it has not yet been validated in a real deployment. All scenarios, procedures and
 ratings in this repository are synthetic drafts that have not had clinical review. Read

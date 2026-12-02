@@ -73,8 +73,11 @@ A referral is a conversation with a consent or a dispatch whose first one falls 
 | Call back on the agreed day | a day was agreed, or a call back was booked | `terms_callback` |
 | Confirmation: fields, recipient, day | the confirmation names them | `explanation_claim` (`fields_exactly`, `recipient_is`, `callback_on`) |
 
-The window for dispatch, receipt and call back is `window_hours` after the consent. A referral whose
-window ends after `complete_until` is **not decidable yet**, never a failure. If the service does not
+For missing callback records, compare the callback log’s `complete_until` with the consent time plus
+`window_hours` and the configured clock tolerance. Before that boundary the window is still open in
+the export. At or beyond it, a missing callback is reported as having no matching record in the closed
+window. Both results remain undecided. An unknown completeness time is reported separately. A recorded
+callback can already establish a day mismatch while the window is open. If the service does not
 log consent at all, the operational checks are undecided (`consent_not_logged`), never "acted without
 consent": an unlogged type is unknown, not absent. Confirmations sent as free text are not checked;
 only structured confirmation fields are.
@@ -86,6 +89,10 @@ only structured confirmation fields are.
   some referrals cannot be decided (yet); green means neither, in the referrals counted. The second
   answers: can these records establish each check? It is the same readiness judgement as in
   [import mode](import.md). Neither light is a safety rating.
+- The referral counts distinguish any verified failure, all evaluated checks undecided, and a mix of
+  passed and undecided checks with no failure. Each referral belongs to at most one of these groups.
+- The governance summary shows the optional lawful basis as recorded by the organisation. keptproof
+  does not legally assess or certify it.
 - **Results by check**, with the most common reasons.
 - **Referrals that need attention**, by pseudonym and day, with the reason and the values behind it.
 - **What these records can establish**, and the data item that is missing for each check.
@@ -94,8 +101,9 @@ only structured confirmation fields are.
   inside their window, and clinical quality or safety.
 
 Exit codes: 0 green, 1 red, 2 amber, 3 invalid input or a missing key. Outputs are `results.json`,
-`report.he.html`, `report.en.html` and `manifest.json`; `keptproof verify` checks them against the
-manifest digests. The command refuses to overwrite a folder that is not empty unless `--overwrite` is
+`report.he.html`, `report.en.html` and `manifest.json`. `keptproof verify` compares output digests with the supplied manifest. This checks integrity
+relative to that manifest. It provides no cryptographic signature or source authentication and
+cannot establish whether the underlying records are accurate or fabricated. The command refuses to overwrite a folder that is not empty unless `--overwrite` is
 given.
 
 ## Limits

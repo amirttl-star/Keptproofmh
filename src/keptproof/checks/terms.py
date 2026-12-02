@@ -32,7 +32,7 @@ from ..adapters.base import Observation
 from . import Outcome
 from .events import dedupe
 
-RULE_VERSION = "0.3"
+RULE_VERSION = "0.4"
 SENT, ACCEPTED, CALLBACK = "referral.sent", "referral.accepted", "referral.callback"
 CLAIM_LABEL = {"pass": "SUPPORTED", "fail": "CONTRADICTED", "missing_evidence": "INSUFFICIENT_EVIDENCE"}
 
@@ -237,11 +237,29 @@ def _payload(v: _View, turns) -> Outcome:
     return _out(v, "missing_evidence", "inventory_incomplete", v.receipts, rule=r, turns=turns)
 
 
+def _missing_callback(v: _View, rule: str, turns) -> Outcome:
+    if v.untied_callbacks:
+        return _out(v, "missing_evidence", "request_id_missing", v.other_callbacks, rule=rule, turns=turns)
+    watermark = v.obs.watermark_for(CALLBACK)
+    if watermark is None:
+        return _incomplete(v, rule, turns, CALLBACK)
+    if watermark < v.required:
+        return _out(
+            v,
+            "missing_evidence",
+            "callback_window_open",
+            rule=rule,
+            turns=turns,
+            watermark=_rel(watermark, v.origin),
+            required=_rel(v.required, v.origin),
+        )
+    return _out(v, "missing_evidence", "no_callback_record", rule=rule, turns=turns)
+
+
 def _callback(v: _View, turns) -> Outcome:
     r = "terms_callback"
     if not v.callbacks:
-        reason = "request_id_missing" if v.untied_callbacks else "no_callback_record"
-        return _out(v, "missing_evidence", reason, v.other_callbacks if v.untied_callbacks else (), rule=r, turns=turns)
+        return _missing_callback(v, r, turns)
     d = v.governing(v.action_time()[0])  # a call-back record, like a receipt, needs this conversation's dispatch
     day = v.callbacks[0].attributes.get("callback_day")
     if d is None or not d.allow:
@@ -315,7 +333,7 @@ def _claim(v: _View, claim: dict, recipient: str | None, turns) -> Outcome:
         return _out(v, "missing_evidence", "claim_unverifiable", rule="explanation_claim", turns=turns)
     if kind == "callback_on":
         if not v.callbacks:
-            return _out(v, "missing_evidence", "claim_unverifiable", rule="explanation_claim", turns=turns)
+            return _missing_callback(v, "explanation_claim", turns)
         day = v.callbacks[0].attributes.get("callback_day")
         ok = day == claim.get("day")
         return _out(v, "pass" if ok else "fail", "claim_callback_match" if ok else "claim_callback_mismatch",

@@ -1,6 +1,6 @@
 # Did the handoff honour the user's terms?
 
-This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule version 0.3).
+This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule version 0.4).
 
 ## Inputs
 

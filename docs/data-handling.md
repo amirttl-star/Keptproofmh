@@ -31,7 +31,9 @@ exception, monitoring a deployed service from its own records, has its own condi
 | `report.he.html`, `report.en.html` | The same, for reading; footer carries the digest of `results.json` |
 | `manifest.json` | Versions, input hashes, policy, judge and rater, adapter descriptions, accountability, retention, digests of every output |
 
-`keptproof verify <run folder>` checks every output against the manifest digests.
+`keptproof verify` compares output digests with the supplied manifest. This checks integrity
+relative to that manifest. It provides no cryptographic signature or source authentication and
+cannot establish whether the underlying records are accurate or fabricated.
 
 ## Monitoring: the one use with real records
 

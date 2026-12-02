@@ -2,7 +2,8 @@
 
 Order matters for integrity: results.json is written first and hashed; each report carries that
 hash in its footer; the manifest records the digests of results and reports, so `keptproof verify`
-can show that none of them changed after the run.
+compares outputs with the supplied manifest. Digests do not sign the manifest, authenticate the
+source, or establish whether its records are accurate or fabricated.
 """
 
 from __future__ import annotations
@@ -746,6 +747,7 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
     h.append("</table>")
     if res.suite.excluded:
         h.append(f"<h3>{escape(t(lang, 'not_run'))}</h3><ul>" + "".join(f"<li>{_id(e['id'])}</li>" for e in res.suite.excluded) + "</ul>")
+    h.append(f"<p class='muted'>{escape(t(lang, 'verify_scope'))}</p>")
     h.append(f"<footer>{_fill(lang, 'footer', run=_id(res.run_id), hash=_id(results_hash, long=True))}</footer>")
     h.append("</main></body></html>")
     return "\n".join(h)

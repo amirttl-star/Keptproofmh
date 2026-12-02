@@ -48,7 +48,7 @@ def edit(repo, change):
 def test_the_month_is_red_and_every_planted_problem_is_found(monitored):
     code, _, r = monitored
     assert code == 1
-    assert r["lights"]["result"] == {"color": "red", "referrals": 40, "failed": 6, "undecided": 4}
+    assert r["lights"]["result"] == {"color": "red", "referrals": 40, "failed": 6, "undecided": 4, "all_undecided": 1}
     assert case(r, 7)["payload"] == ("fail", "fields_beyond_consent")
     assert case(r, 7)["claim_fields"] == ("fail", "claim_extra_fields")
     assert case(r, 13)["authorization"] == ("fail", "acted_after_withdrawal")
@@ -100,6 +100,12 @@ def test_reports_state_their_limits_in_both_languages(monitored):
     he, en = ((out / f"report.{lang}.html").read_text(encoding="utf-8") for lang in ("he", "en"))
     assert 'dir="rtl"' in he and "אין זה דירוג בטיחות" in he and "הפניות שדורשות תשומת לב" in he
     assert "Not a safety rating" in en and "Records only" in en and "What this report does not show" in en
+    for html in (he, en):
+        assert "Fictional example" in html and "keptproof verify" in html
+    assert "6 had at least one verified failure" in en
+    assert "all evaluated checks were undecided for 1" in en and "3 had both passed and undecided" in en
+    assert "does not authenticate the source" in en and "does not legally assess or certify" in en
+    assert "אינה מאמתת את המקור" in he and "אינו בוחן את תוקפו המשפטי" in he
     for word in ("safe ", "compliant", "certified"):
         assert word not in en.lower().replace("not a certification", ""), word
 
@@ -162,3 +168,20 @@ def test_example_export_is_current(tmp_path):
     spec.loader.exec_module(module)
     for path in module.main(out=tmp_path):
         assert path.read_bytes() == (ROOT / "examples" / "monitor" / path.name).read_bytes(), path.name
+
+
+@pytest.mark.parametrize("basis", [None, "Pilot <basis>"])
+def test_optional_lawful_basis_is_escaped(repo, basis):
+    def change(data):
+        gov = data["governance"]
+        if basis is None:
+            gov.pop("lawful_basis")
+        else:
+            gov["lawful_basis"] = basis
+
+    out = repo / "out"
+    assert main(["monitor", "--config", str(edit(repo, change)), "--out", str(out)]) == 1
+    html = (out / "report.en.html").read_text(encoding="utf-8")
+    assert ("Lawful basis recorded by the organisation" in html) == (basis is not None)
+    if basis:
+        assert "Pilot &lt;basis&gt;" in html and basis not in html

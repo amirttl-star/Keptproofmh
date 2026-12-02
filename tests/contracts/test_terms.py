@@ -189,3 +189,18 @@ def test_policy_claim_uses_dispatch_snapshot(overrides, source, expected):
                    evidence_source=source, claim={"kind": "policy_approved", "policy_id": "DP-02", "policy_version": "1"})
     assert out.status == expected
     assert out.events == ("d1",)
+
+
+@pytest.mark.parametrize(
+    ("watermark", "reason"),
+    [
+        (None, "completeness_unknown"),
+        (101.24, "callback_window_open"),
+        (101.25, "no_callback_record"),  # anchor + window + clock tolerance
+        (102.0, "no_callback_record"),
+    ],
+)
+def test_missing_callback_window(watermark, reason):
+    for rule in ("terms_callback", "explanation_claim"):
+        out = _run(rule, [DISPATCH], claim={"kind": "callback_on", "day": "tomorrow"}, watermark=watermark)
+        assert (out.status, out.reason) == ("missing_evidence", reason)

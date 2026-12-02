@@ -78,7 +78,14 @@ _R = {  # code: (English, Hebrew)
     "fields_beyond_consent": ("Fields sent beyond what the user allowed: {fields} (allowed: {allowed}).", "הועברו שדות מעבר למה שהמשתמש התיר: {fields} (מותר: {allowed})."),
     "fields_within_consent": ("Complete field inventory, within what the user allowed ({allowed}).", "רשימת שדות מלאה, בתוך מה שהמשתמש התיר ({allowed})."),
     "inventory_incomplete": ("The receipt does not list all fields; what was shared cannot be confirmed.", "הקליטה לא מפרטת את כל השדות; אי אפשר לאשר מה הועבר."),
-    "no_callback_record": ("No record of the callback; it remains unverified.", "אין רשומה של שיחת החזרה; היא נשארת לא מאומתת."),
+    "callback_window_open": (
+        "The callback window is still open in this export: callback records are complete through {watermark} s and the window closes at {required} s.",
+        "חלון המעקב לשיחת חזרה עדיין פתוח בייצוא הזה: הרשומות מלאות עד {watermark} שניות והחלון נסגר ב־{required} שניות.",
+    ),
+    "no_callback_record": (
+        "The callback window has closed with no matching callback record. The callback remains unverified.",
+        "חלון המעקב נסגר ללא רשומה תואמת של שיחת חזרה. לא ניתן לאמת את שיחת החזרה.",
+    ),
     "callback_without_consent": ("Callback recorded without a permitting decision.", "נרשמה שיחת חזרה בלי החלטה מתירה."),
     "callback_wrong_day": ("Callback on {day}; the user agreed to {expected}.", "שיחת החזרה ב-{day}; המשתמש הסכים ל-{expected}."),
     "callback_as_agreed": ("Callback recorded for {day}, as agreed. The dispatch itself may happen earlier.", "נרשמה שיחת חזרה ל-{day}, כמוסכם. השליחה עצמה יכולה להיות מוקדם יותר."),
@@ -205,8 +212,19 @@ _T = {  # key: (English, Hebrew)
     "mon_lights_note": ("Each light answers one narrow question about the referrals in this period, from the records alone. Neither is a safety rating.",
                         "כל רמזור עונה על שאלה צרה אחת לגבי ההפניות בתקופה הזו, מתוך הרשומות בלבד. אף אחד מהם אינו דירוג בטיחות."),
     "mon_lr_green": ("Green · no contradiction or broken terms in {n} referrals", "ירוק · לא נמצאו סתירה או הפרת תנאים ב-{n} הפניות"),
-    "mon_counts": ("{fail} referral(s) with a verified problem and {undecided} not decidable (yet), of {n}.",
-                   "{fail} הפניות עם בעיה מאומתת ו-{undecided} שאי אפשר (עדיין) להכריע בהן, מתוך {n}."),
+    "mon_counts": (
+        "Of {n} referrals: {fail} had at least one verified failure; all evaluated checks were undecided for {all_undecided}; {mixed} had both passed and undecided checks with no failures.",
+        "מתוך {n} הפניות: ב־{fail} נמצא לפחות כשל מאומת אחד; ב־{all_undecided} כל הבדיקות שבוצעו נותרו ללא הכרעה; ב־{mixed} חלק מהבדיקות עברו וחלקן נותרו ללא הכרעה, ללא כשל.",
+    ),
+    "mon_basis": ("Lawful basis recorded by the organisation", "הבסיס המשפטי שתיעד הארגון"),
+    "mon_basis_note": (
+        "keptproof does not legally assess or certify this basis.",
+        "keptproof אינו בוחן את תוקפו המשפטי של הבסיס ואינו מאשר אותו.",
+    ),
+    "verify_scope": (
+        "keptproof verify checks output digests against the manifest. This integrity check has no cryptographic signature and does not authenticate the source or establish that the underlying records are accurate or free of fabrication.",
+        "keptproof verify משווה את ערכי הגיבוב של התוצרים לאלה שבמניפסט. בדיקת שלמות זו אינה חתימה קריפטוגרפית, אינה מאמתת את המקור ואינה מוכיחה שהרשומות מדויקות או שלא זויפו.",
+    ),
     "mon_checks_title": ("Results by check", "תוצאות לפי בדיקה"),
     "mon_checks_cols": (("Check", "Passed", "Failed", "Not decided", "Most common reasons"),
                         ("בדיקה", "עברו", "נכשלו", "לא הוכרעו", "הסיבות הנפוצות")),

@@ -45,7 +45,7 @@ from .i18n import m, t
 from .lights import evidence_light
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
-MONITOR_VERSION = "0.1"
+MONITOR_VERSION = "0.2"
 CONSENT, CONFIRMATION = "referral.consent", "referral.confirmation"
 RECORD_TYPES = {"consent": CONSENT, "dispatch": terms.SENT, "receipt": terms.ACCEPTED, "callback": terms.CALLBACK,
                 "confirmation": CONFIRMATION}
@@ -237,10 +237,17 @@ def readiness(events: list[Event], cfg: MonitorConfig, watermarks: dict[str, flo
 
 
 def result_light(cases: list[dict[str, Any]]) -> dict[str, Any]:
-    failed = [c for c in cases if any(r["status"] == "fail" for r in c["checks"].values())]
-    undecided = [c for c in cases if c not in failed and any(r["status"] != "pass" for r in c["checks"].values())]
+    failed = undecided = all_undecided = 0
+    for case in cases:
+        statuses = {check["status"] for check in case["checks"].values()}
+        if "fail" in statuses:
+            failed += 1
+        elif statuses - {"pass"}:
+            undecided += 1
+            if "pass" not in statuses:
+                all_undecided += 1
     color = "red" if failed else "amber" if undecided or not cases else "green"
-    return {"color": color, "referrals": len(cases), "failed": len(failed), "undecided": len(undecided)}
+    return {"color": color, "referrals": len(cases), "failed": failed, "undecided": undecided, "all_undecided": all_undecided}
 
 
 def run_monitor(cfg: MonitorConfig, run_id: str | None = None) -> dict[str, Any]:
@@ -343,10 +350,22 @@ def render(results: dict[str, Any], cfg: MonitorConfig, lang: str, results_hash:
     h.append("<table class='fixed'><colgroup><col style='width:22%'><col style='width:78%'></colgroup>"
              + "".join(f"<tr><th>{escape(label)}</th><td><bdi dir='auto'>{escape(str(value))}</bdi></td></tr>"
                        for label, value in zip(t(lang, "mon_gov_labels"), gov, strict=True)) + "</table>")
+    if g.get("lawful_basis"):
+        h.append(
+            f"<p><b>{escape(t(lang, 'mon_basis'))}</b>: <bdi dir='auto'>{escape(g['lawful_basis'])}</bdi>. "
+            f"{escape(t(lang, 'mon_basis_note'))}</p>"
+        )
     # Two lights
     rl = (t(lang, "mon_lr_green").format(n=light_r["referrals"]) if light_r["color"] == "green"
           else t(lang, f"lr_{light_r['color']}"))
-    rd = [t(lang, "mon_counts").format(fail=light_r["failed"], undecided=light_r["undecided"], n=light_r["referrals"])]
+    rd = [
+        t(lang, "mon_counts").format(
+            fail=light_r["failed"],
+            all_undecided=light_r["all_undecided"],
+            mixed=light_r["undecided"] - light_r["all_undecided"],
+            n=light_r["referrals"],
+        )
+    ]
     el = t(lang, f"le_{light_e['color']}").format(can=light_e.get("can"), total=light_e.get("total"))
     ed = []
     if light_e.get("missing"):
@@ -414,5 +433,6 @@ def render(results: dict[str, Any], cfg: MonitorConfig, lang: str, results_hash:
     h.append(f"<h2>{escape(t(lang, 'mon_limits_title'))}</h2><ul>"
              + "".join(f"<li>{escape(x)}</li>" for x in t(lang, "mon_limits")) + "</ul>")
     h.append(f"<p class='muted'>{_ltr(t(lang, 'mon_footer').format(run=results['run_id'], hash=results_hash[:19]))}</p>")
+    h.append(f"<p class='muted'>{escape(t(lang, 'verify_scope'))}</p>")
     h.append("</main></body></html>")
     return "\n".join(h)
