@@ -1,12 +1,12 @@
 [build-system]
-requires = ["hatchling>=1.21"]
+requires = ["hatchling>=1.21", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
-name = "keptproof"
-dynamic = ["version"]
+# Distribution name on PyPI. The import package and the command stay `keptproof`.
+name = "keptproofmh"
+dynamic = ["version", "readme"]
 description = "Bilingual test kit for mental health AI referrals: does the explanation match the user's choices and the evidence?"
-readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
 authors = [{name = "Amir Tal"}]
@@ -25,11 +25,32 @@ dependencies = [
   "jsonschema>=4.20",
 ]
 
+[project.urls]
+Homepage = "https://github.com/amirttl-star/Keptproofmh"
+Source = "https://github.com/amirttl-star/Keptproofmh"
+Issues = "https://github.com/amirttl-star/Keptproofmh/issues"
+Changelog = "https://github.com/amirttl-star/Keptproofmh/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 test = ["pytest>=8"]
 
 [project.scripts]
 keptproof = "keptproof.cli:main"
+
+# PyPI shows the README without the repository around it: point relative links at GitHub.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((docs/images/[^)]+)\)'
+replacement = '](https://raw.githubusercontent.com/amirttl-star/Keptproofmh/main/\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)]+)\)'
+replacement = '](https://github.com/amirttl-star/Keptproofmh/blob/main/\1)'
 
 [tool.hatch.version]
 path = "src/keptproof/__init__.py"

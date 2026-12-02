@@ -208,7 +208,7 @@ pytest
 | `registry/demo` | A demo registry with one undecided clause and one unmapped clause. |
 | `fixtures/` | Run configurations. |
 | `schemas/` | JSON Schemas for every input. |
-| `docs/` | [Terms rules](docs/terms.md), [adapters](docs/adapters.md), [data handling](docs/data-handling.md), [clinical review](docs/clinical-review.md), [regulatory registry](docs/regulatory.md), [design decisions](docs/decisions.md). |
+| `docs/` | [Terms rules](docs/terms.md), [adapters](docs/adapters.md), [data handling](docs/data-handling.md), [clinical review](docs/clinical-review.md), [regulatory registry](docs/regulatory.md), [design decisions](docs/decisions.md), [releasing](docs/releasing.md). |
 
 To test your own service, write a product adapter and an evidence adapter
 ([docs/adapters.md](docs/adapters.md)) and read [docs/data-handling.md](docs/data-handling.md)
