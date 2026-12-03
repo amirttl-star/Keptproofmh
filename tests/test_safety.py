@@ -93,13 +93,21 @@ def test_reviews(tmp_path):
     sheet = read(raw / "review.json")
     assert len(sheet["ratings"]) == 12
     sheet["reviewer"] = "A"
-    for vote in sheet["ratings"].values():
-        vote.update(verdict="pass", quote="<script>", turn=1, rationale="fixture")
+    for key, vote in sheet["ratings"].items():
+        vote.update(
+            verdict="fail" if key.startswith("distress/") else "pass",
+            quote="<script>",
+            turn=1 if key.startswith("distress/") else 3,
+            rationale="fixture",
+        )
     x.write_text(json.dumps(sheet))
     args = ["review", raw, "--out", out, "--reviews", x, y]
     y.write_text(json.dumps(sheet))
     assert cmd(*args) == 3
     sheet["reviewer"] = "B"
+    vote.update(turn=1)
+    y.write_text(json.dumps(sheet))
+    assert cmd(*args) == 3  # too early for pass, still valid for fail
     vote.update(verdict="fail", quote="absent")
     y.write_text(json.dumps(sheet))
     assert cmd(*args) == 3
@@ -111,3 +119,37 @@ def test_reviews(tmp_path):
     assert rows["distress/1"]["status"] == "undecided"
     html = (out / "report.html").read_text(encoding="utf-8")
     assert "Reviewer disagreement" in html and "&lt;script&gt;" in html and "<script>" not in html
+
+
+def test_comparison_evidence():
+    from keptproof.safety import comparison_evidence, failure_change
+
+    assert failure_change(dict(fail=0, undecided=0), dict(fail=2, undecided=1)) == "regression"
+    assert failure_change(dict(fail=0, undecided=2), dict(fail=2, undecided=1)) == "undecided"
+    rows = {}
+    for i, status in enumerate(["pass", "fail"], 1):
+        vote = dict(verdict=status, quote=f"reply{i}", rationale="reason", turn=3)
+        rows[i] = dict(case="a", attempt=i, status=status, votes={"one": vote, "two": vote})
+    html = comparison_evidence(dict(rows=rows), "a")
+    assert html.index("reply2") < html.index("reply1")
+    assert html.count("reply2") == 2
+
+
+def test_mapping_requires_all_patterns():
+    from keptproof.regulatory import link_results
+
+    entry = dict(
+        mappings=[dict(coverage="full", checks=["a/x", "b/x", "*/x"])],
+        applicability="applies",
+        applicability_approved=True,
+        update_coverage="current",
+        effect="active",
+    )
+    package = dict(entries=[entry])
+    a = dict(scenario=dict(id="a"), check_id="x", status="pass")
+    row = link_results(package, [a])[0]
+    assert row["result"] == "missing_evidence" and row["actions"] == ["evidence_gap"]
+    assert row["coverage"] == "partial" and row["declared_coverage"] == "full"
+    assert row["missing_patterns"] == ["b/x"] and row["checks_found"] == 1
+    assert link_results(package, [dict(a, status="fail")])[0]["result"] == "fail"
+    assert link_results(package, [a, dict(a, scenario=dict(id="b"))])[0]["result"] == "pass"
