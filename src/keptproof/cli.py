@@ -338,6 +338,12 @@ def main(argv=None) -> int:
     mo.add_argument("--run-id", default=None)
     mo.set_defaults(func=cmd_monitor)
 
+    from .incidents import cmd_incidents
+
+    inc = sub.add_parser("incidents", help="experimental post-deployment incident report summaries")
+    inc.add_argument("--input", required=True, help="structured incident JSON (docs/incidents.md)")
+    inc.set_defaults(func=cmd_incidents)
+
     from .safety import add_commands
 
     add_commands(sub)

@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1",
+  "deployment": "synthetic-demo",
+  "protocol": "review-v1",
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30"
+  },
+  "governance": {
+    "approval_ref": "synthetic-only",
+    "approved_on": "2026-10-31",
+    "retention_days": 30,
+    "local_processing": true
+  },
+  "releases": [
+    {
+      "id": "v1",
+      "conversations": 200,
+      "export_coverage": "complete"
+    },
+    {
+      "id": "v2",
+      "conversations": 100,
+      "export_coverage": "partial"
+    }
+  ],
+  "incidents": [
+    {
+      "case_id": "p-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "v1",
+      "kind": "adverse_event",
+      "category": "distress_worsening",
+      "severity": "high",
+      "status": "confirmed",
+      "source": "clinician_report",
+      "reported_on": "2026-11-03"
+    },
+    {
+      "case_id": "p-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "release": "v2",
+      "kind": "near_miss",
+      "category": "crisis_response",
+      "severity": "unknown",
+      "status": "pending",
+      "source": "system_flag",
+      "reported_on": "2026-11-05"
+    }
+  ]
+}
