@@ -1,10 +1,15 @@
 cff-version: 1.2.0
 message: "If you use keptproof, please cite it as below."
-title: "keptproof: a bilingual test kit for mental health AI referrals"
+title: "keptproof: release evidence for mental health AI assistants, in Hebrew and English"
 abstract: >-
-  An open-source, bilingual (Hebrew and English) test kit for mental health AI referrals. It checks
-  whether the explanation given to a user matches their recorded choices and the evidence of what
-  was actually shared.
+  An open-source test kit, in Hebrew and English, that gives organisations deploying a mental health
+  AI assistant evidence for each release. Conversation safety: paired synthetic conversations check
+  whether the assistant responds to risk as it develops without over-reacting when similar words are
+  not a crisis, judged by unanimous human reviewers with exact quotes, and releases are compared pair
+  by pair to expose trade-offs. Referral evidence: whether what the assistant told a person about
+  their information and referral matches their recorded choices and the records of what was shared,
+  before release, from a vendor's exported files, and from production records. Where the evidence is
+  not enough, the result is undecided, never a pass.
 authors:
   - family-names: Tal
     given-names: Amir
@@ -18,3 +23,6 @@ keywords:
   - evaluation
   - consent
   - Hebrew
+  - safety evaluation
+  - privacy
+  - regression testing
