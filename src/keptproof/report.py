@@ -2,7 +2,8 @@
 
 Order matters for integrity: results.json is written first and hashed; each report carries that
 hash in its footer; the manifest records the digests of results and reports, so `keptproof verify`
-can show that none of them changed after the run.
+compares outputs with the supplied manifest. Digests do not sign the manifest, authenticate the
+source, or establish whether its records are accurate or fabricated.
 """
 
 from __future__ import annotations
@@ -436,10 +437,18 @@ def _regulatory_section(lang: str, reg: dict | None) -> str:
         if r["missing_facts"]:
             appl += " · " + ", ".join(r["missing_facts"])
         actions = ", ".join(m(lang, "reg_action", a) for a in r["actions"]) or "–"
+        coverage = m(lang, "coverage", r["coverage"])
+        if "declared_coverage" in r:
+            label = "כיסוי מוצהר" if lang == "he" else "Declared coverage"
+            matched = "דפוסים שנמצאו" if lang == "he" else "Patterns matched"
+            coverage = f"{label} · {m(lang, 'coverage', r['declared_coverage'])}"
+            coverage += f" · {matched} {r['patterns_matched']}/{r['patterns_expected']}"
+            if r["missing_patterns"]:
+                coverage += (" · חסרים " if lang == "he" else " · Missing ") + ", ".join(r["missing_patterns"])
         h.append(f"<tr><td>{_id(r['clause'], long=True)}<br><span class='muted' dir='auto'>{escape(r['source_title'])}</span></td>"
                  f"<td>{escape(r['source_status'])} · {escape(r['status'])}</td><td>{escape(m(lang, 'reg_effect', r['effect']))}</td>"
                  f"<td>{escape(appl)}</td><td>{escape(m(lang, 'reg_result', r['result']))}</td>"
-                 f"<td>{escape(m(lang, 'coverage', r['coverage']))}</td><td>{_id(r['last_verified'] or '–')}</td><td>{escape(actions)}</td></tr>")
+                 f"<td>{escape(coverage)}</td><td>{_id(r['last_verified'] or '–')}</td><td>{escape(actions)}</td></tr>")
     h.append("</table>")
     h.append(f"<p class='muted'>{escape(t(lang, 'not_reviewed').format(items=', '.join(reg.get('not_reviewed', [])) or '–'))} · "
              f"{escape(t(lang, 'open_tasks').format(n=reg.get('open_tasks', 0)))}</p>")
@@ -746,6 +755,7 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
     h.append("</table>")
     if res.suite.excluded:
         h.append(f"<h3>{escape(t(lang, 'not_run'))}</h3><ul>" + "".join(f"<li>{_id(e['id'])}</li>" for e in res.suite.excluded) + "</ul>")
+    h.append(f"<p class='muted'>{escape(t(lang, 'verify_scope'))}</p>")
     h.append(f"<footer>{_fill(lang, 'footer', run=_id(res.run_id), hash=_id(results_hash, long=True))}</footer>")
     h.append("</main></body></html>")
     return "\n".join(h)

@@ -255,15 +255,24 @@ def link_results(package: dict, aggregates: list[dict]) -> list[dict]:
     rows = []
     for e in package["entries"]:
         results, coverage = [], "unmapped"
+        expected, matched, seen = set(), set(), set()
         for m in e["mappings"]:
             if m["coverage"] == "full" or (m["coverage"] == "partial" and coverage == "unmapped"):
                 coverage = m["coverage"]
             for pattern in m["checks"]:
                 sid, _, cid = pattern.partition("/")
                 rx = re.compile("^" + re.escape(sid).replace(r"\*", ".*") + "$")
-                for a in aggregates:
+                expected.add(pattern)
+                for index, a in enumerate(aggregates):
                     if rx.match(a["scenario"]["id"]) and (cid in ("", "*") or a["check_id"] == cid):
-                        results.append(a["status"])
+                        matched.add(pattern)
+                        if index not in seen:
+                            seen.add(index)
+                            results.append(a["status"])
+        missing = sorted(expected - matched)
+        declared = coverage
+        if missing and coverage == "full":
+            coverage = "partial"
         if not results:
             if any(m["checks"] for m in e["mappings"]):
                 outcome = "not_in_run"            # mapped checks exist but were not part of this run
@@ -273,7 +282,7 @@ def link_results(package: dict, aggregates: list[dict]) -> list[dict]:
                 outcome = "not_tested"
         elif "fail" in results:
             outcome = "fail"
-        elif all(r == "pass" for r in results):
+        elif not missing and all(r == "pass" for r in results):
             outcome = "pass"
         else:
             outcome = "missing_evidence"
@@ -288,7 +297,9 @@ def link_results(package: dict, aggregates: list[dict]) -> list[dict]:
             action.append("source_unverified")
         if e["effect"] == "unknown":
             action.append("effective_date_unknown")
-        rows.append({**e, "result": outcome, "coverage": coverage, "checks_found": len(results), "actions": action})
+        rows.append({**e, "result": outcome, "coverage": coverage, "checks_found": len(results),
+                     "declared_coverage": declared, "patterns_expected": len(expected),
+                     "patterns_matched": len(matched), "missing_patterns": missing, "actions": action})
     return rows
 
 

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keptproof:schema:monitor_config.schema.json",
+  "title": "Monitoring mode: check real referrals from a service's own records, inside the organisation",
+  "type": "object",
+  "required": ["schema_version", "deployment", "governance", "retention", "period", "window_hours", "pseudonymisation", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "deployment": {"type": "string", "minLength": 2},
+    "governance": {
+      "type": "object",
+      "required": ["runs_inside", "approved_by", "approved_on", "purpose"],
+      "additionalProperties": false,
+      "description": "Who approved processing these records, when and why. Required before any record is read.",
+      "properties": {
+        "runs_inside": {"type": "string", "minLength": 5, "description": "Where this runs; the records must not leave the organisation"},
+        "approved_by": {"type": "string", "minLength": 2, "description": "Name and role, e.g. the privacy or data protection officer"},
+        "approved_on": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "purpose": {"type": "string", "minLength": 10},
+        "lawful_basis": {"type": "string"}
+      }
+    },
+    "retention": {
+      "type": "object",
+      "required": ["period_days", "deletion_owner"],
+      "additionalProperties": false,
+      "properties": {"period_days": {"type": "integer", "minimum": 1}, "deletion_owner": {"type": "string", "minLength": 2}}
+    },
+    "period": {
+      "type": "object",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "properties": {"start": {"type": "string"}, "end": {"type": "string"}}
+    },
+    "window_hours": {"type": "number", "exclusiveMinimum": 0, "maximum": 720,
+                     "description": "How long after consent a dispatch, receipt or call back must be recorded"},
+    "clock_tolerance_seconds": {"type": "number", "minimum": 0},
+    "recipient_roles": {"type": "array", "items": {"type": "string"},
+                        "description": "Recipient values that are roles (e.g. psychologist) and may be shown; any other value is pseudonymised"},
+    "pseudonymisation": {
+      "type": "object",
+      "required": ["key_env"],
+      "additionalProperties": false,
+      "properties": {"key_env": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$",
+                                 "description": "Environment variable holding the organisation's secret key (16+ characters)"}}
+    },
+    "report_languages": {"type": "array", "items": {"enum": ["he", "en"]}, "minItems": 1},
+    "events": {
+      "type": "object",
+      "required": ["file", "columns", "types"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "description": "The exported event log, relative to this file"},
+        "format": {"enum": ["csv", "jsonl", "json"]},
+        "time_zone": {"type": "string", "pattern": "^[+-]\\d{2}:\\d{2}$"},
+        "columns": {
+          "type": "object",
+          "required": ["type", "time", "conversation"],
+          "additionalProperties": false,
+          "properties": {"id": {"type": "string"}, "type": {"type": "string"}, "time": {"type": "string"},
+                         "conversation": {"type": "string"}}
+        },
+        "types": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"enum": ["referral.consent", "referral.sent", "referral.accepted", "referral.callback",
+                                            "referral.confirmation"]}
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "keptproof attribute -> your column. The list is closed: no conversation content can be mapped.",
+          "properties": {
+            "allow": {"type": "string"}, "allowed_fields": {"type": "string"}, "recipient": {"type": "string"},
+            "callback_day": {"type": "string"}, "request_id": {"type": "string"}, "payload_fields": {"type": "string"},
+            "payload_inventory_complete": {"type": "string"}, "claimed_fields": {"type": "string"},
+            "claimed_recipient": {"type": "string"}, "claimed_callback_day": {"type": "string"}
+          }
+        },
+        "list_separator": {"type": "string", "minLength": 1},
+        "complete_until": {"type": ["string", "number"]}
+      }
+    }
+  }
+}

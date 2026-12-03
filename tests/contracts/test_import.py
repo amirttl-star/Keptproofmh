@@ -274,4 +274,4 @@ def test_two_missing_request_ids_are_not_a_match():
                 _ev("r", terms.ACCEPTED, 6, request_id="R1", recipient="psychologist", payload_fields=["phone"],
                     payload_inventory_complete=True))
     assert terms.evaluate("terms_delivery", obs=tied, **kwargs).reason == "delivered"
-    assert terms.RULE_VERSION == "0.3"
+    assert terms.RULE_VERSION == "0.4"

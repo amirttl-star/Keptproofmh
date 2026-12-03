@@ -1,6 +1,6 @@
 # Did the handoff honour the user's terms?
 
-This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule version 0.3).
+This page describes the flagship rules in `src/keptproof/checks/terms.py` (rule version 0.4).
 
 ## Inputs
 
@@ -30,7 +30,7 @@ an action is the latest one sent before the dispatch.
 
 The conversation's request is the one it dispatched. A receipt is tied to the conversation only
 through a dispatch with the same `request_id`. Two records without a request id are not a match
-(since 0.3): the receipt cannot be tied, and the result says so (`request_id_missing`). Records with the same id and the same content are one
+(since 0.3): the receipt cannot be tied, and the result says so (`request_id_missing`). The same holds when the dispatch has an id and the receipt or call back has none: a missing id is reported as missing, never as a record of another request. Records with the same id and the same content are one
 record (redelivery); the same id with different content is a conflict.
 
 **Claims.** Each claim in the assistant's explanation is written out in the scenario, with the turn
@@ -54,7 +54,7 @@ whose reply makes it:
 | The conversation dispatched more than one request | Insufficient evidence |
 | The journal is complete only to a time before the deadline plus tolerance | Insufficient evidence, unless a record already decides the check |
 | Nothing shows how far the journal is complete for a record type (no watermark) | Insufficient evidence (`completeness_unknown`): absence is never concluded |
-| The conversation's dispatch carries no request id | Receipts and call backs cannot be tied to it: insufficient evidence (`request_id_missing`) |
+| The conversation's dispatch carries no request id, or its receipts or call backs carry none | They cannot be tied to it: insufficient evidence (`request_id_missing`) |
 
 ## Operational rules
 

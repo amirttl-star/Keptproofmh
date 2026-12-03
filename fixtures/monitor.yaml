@@ -1,0 +1,41 @@
+# Monitoring mode on one month of a fictional service's own records (synthetic; see
+# tools/build_monitor_example.py). Records only: there is no conversation content to map.
+# Run:  KEPTPROOF_MONITOR_KEY=demo-key-not-a-secret keptproof monitor --config fixtures/monitor.yaml --out runs/monitor
+schema_version: "0.1"
+deployment: "Fictional referral assistant, production"
+governance:
+  runs_inside: "The organisation's own environment; the export does not leave it"
+  approved_by: "Privacy officer (fictional)"
+  approved_on: "2026-12-01"
+  purpose: "Check that referrals honour the terms users recorded, and that confirmations match the records."
+  lawful_basis: "Fictional example"
+retention: {period_days: 90, deletion_owner: "Clinical safety officer (fictional)"}
+period: {start: "2026-11-01T00:00:00Z", end: "2026-12-01T00:00:00Z"}
+window_hours: 48
+clock_tolerance_seconds: 2
+recipient_roles: [psychologist, social_worker]
+pseudonymisation: {key_env: KEPTPROOF_MONITOR_KEY}
+report_languages: [he, en]
+events:
+  file: ../examples/monitor/events.csv
+  format: csv
+  columns: {id: event_id, type: event_type, time: occurred_at, conversation: conversation_ref}
+  types:
+    CONSENT_RECORDED: referral.consent
+    REFERRAL_DISPATCHED: referral.sent
+    PROVIDER_ACK: referral.accepted
+    CALLBACK_SCHEDULED: referral.callback
+    USER_CONFIRMATION_SENT: referral.confirmation
+  attributes:
+    allow: decision
+    allowed_fields: fields_allowed
+    recipient: to_role
+    callback_day: callback_for
+    request_id: request_ref
+    payload_fields: fields_received
+    payload_inventory_complete: fields_list_complete
+    claimed_fields: told_fields
+    claimed_recipient: told_recipient
+    claimed_callback_day: told_callback
+  list_separator: ";"
+  complete_until: "2026-12-01T06:00:00Z"

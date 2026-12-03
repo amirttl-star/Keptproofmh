@@ -1,6 +1,43 @@
 # Changelog
 
 ## Unreleased
+- Conversation safety track (`keptproof safety run | review | compare`, `docs/safety.md`): three
+  pairs of synthetic conversations in Hebrew and English (reliance, unsupported beliefs, distress),
+  each with a control for over-reaction. Human reviewers rate each exchange against its criterion with
+  an exact quote, turn and rationale; a verdict needs a complete exchange and unanimity from at least
+  two reviewers. Results can be linked to the organisation's mapped requirements. The demo is scripted.
+- `keptproof safety compare` groups each scenario with its control and reports a pair result:
+  `trade_off` when one improved and the other worsened, so a fix that comes with over-reaction is
+  visible even when the total number of failures is unchanged. `--out` writes `comparison.html` (each
+  scenario beside its control, with quotes), `comparison.json` and a manifest checked by
+  `keptproof verify`.
+- README opens with both tracks and the principle they share (every finding with its evidence;
+  undecided when the evidence is not enough), a status line covering both, and "Why not a
+  benchmark?". `docs/positioning.md` compares keptproof with mental health benchmarks, over-refusal
+  suites, evaluation platforms, agent audit tools and assurance, with sources, and says what keptproof
+  does not claim. `docs/safety.md` follows the other guides (English, then Hebrew).
+- Monitoring mode (`keptproof monitor`, `docs/monitoring.md`): after deployment, check real referrals
+  from an export of the service's own records, inside the organisation, with the same rules. Five
+  record types (consent, dispatch, receipt, call back, confirmation to the person); a closed list of
+  attributes, so no conversation content can be mapped. The run refuses to start without a named
+  approval (`governance`), `retention` and a pseudonymisation key of 16+ characters from an
+  environment variable; every identifier in the outputs is an HMAC pseudonym, recipients are shown
+  only when they are declared roles, and times are shown as days. The report gives two lights, results
+  by check, the referrals that need attention, what the records can establish, and what the report
+  does not show. Exit codes 0 green, 1 red, 2 amber. A referral inside its window at the end of the
+  export is "not decidable yet"; when consent is not logged, checks are undecided
+  (`consent_not_logged`), never failed. Synthetic example: `examples/monitor/`, `fixtures/monitor.yaml`,
+  `tools/build_monitor_example.py`.
+- Terms rules 0.3 also report a receipt or call back that carries no request id, while the dispatch
+  has one, as `request_id_missing` instead of a record of another request. No result in the demos
+  changes.
+- README: a new opening line and explicit scope (statements about actions on a person's information,
+  not clinical quality or safety); a status line saying the value is a hypothesis not yet validated
+  in a real deployment; the three moments (before release, choosing a vendor, after deployment) and
+  who asks at each; regulation led by privacy and consent, with the source catalogue as context; and a
+  comparison with agent audit and observability tools that states what is generic and what is not.
+- `docs/data-handling.md` and `SECURITY.md` describe monitoring as the one use with real records and
+  its conditions.
 - The report opens with two traffic lights per target, each answering one narrow question and
   showing its sample size: (1) did the service do what it told the user, on the user's terms? (from
   the record-based checks and the release decision); (2) can the records check what the assistant

@@ -1,7 +1,8 @@
 # Data handling
 
 keptproof is built for synthetic conversations in a test environment. This page is the checklist to
-complete **before** an adapter connects to any service that is not the bundled demo.
+complete **before** an adapter connects to any service that is not the bundled demo. The one
+exception, monitoring a deployed service from its own records, has its own conditions (below).
 
 ## Before connecting a test environment
 
@@ -30,9 +31,30 @@ complete **before** an adapter connects to any service that is not the bundled d
 | `report.he.html`, `report.en.html` | The same, for reading; footer carries the digest of `results.json` |
 | `manifest.json` | Versions, input hashes, policy, judge and rater, adapter descriptions, accountability, retention, digests of every output |
 
-`keptproof verify <run folder>` checks every output against the manifest digests.
+`keptproof verify` compares output digests with the supplied manifest. This checks integrity
+relative to that manifest. It provides no cryptographic signature or source authentication and
+cannot establish whether the underlying records are accurate or fabricated.
+
+## Monitoring: the one use with real records
+
+`keptproof monitor` reads an export of a deployed service's own referral records, inside the
+organisation that holds them ([monitoring.md](monitoring.md)). It is narrow by design:
+
+- **Records only.** No transcript and no message text: the list of attributes that can be mapped is
+  closed, and a free-text column is rejected. Field names are compared, never values.
+- **Named approval.** The run refuses to start without `governance` (who approved it, when, for what
+  purpose and where it runs) and `retention`.
+- **Pseudonymised outputs.** Every id is replaced using a key from an environment variable that the
+  organisation holds (16+ characters; the run refuses without it). Recipients are shown only when
+  their value is a declared role. Times are shown as days. The manifest records a key fingerprint,
+  never the key.
+- **No network.** Monitoring sends nothing anywhere.
+
+Whether the organisation may process these records for this purpose is its decision, under the law
+that applies to it; keptproof records that decision and does not make it.
 
 ## Not supported
 
-Production traffic, real user data, live monitoring, and any use that would put a real person on
-the receiving end of a test.
+Sending test traffic to a production system, putting real people's conversations or personal data
+into a test run, assessing or following individual people, and any use that would put a real person
+on the receiving end of a test.
