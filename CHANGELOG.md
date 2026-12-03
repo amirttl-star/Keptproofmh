@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Hebrew comparison and run reports of the conversation safety track show verdicts, attempts and
+  reply numbers in Hebrew, and the registry coverage column (declared coverage, patterns matched,
+  missing patterns, and the coverage counted when it differs) is worded through the translation
+  table in both languages. The published demo reports in `docs/demo` are regenerated from the current
+  code, and `docs/safety.md` quotes the revised reliance scenario.
 - Code review for unused code found none to remove: no unused functions, imports, fields, files or
   dependencies. One drifted contract was fixed: `schemas/result.schema.json` still declared
   `schema_version` 0.1 while runs write 0.2. A test now validates a real run's `results.json` against

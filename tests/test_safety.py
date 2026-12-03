@@ -31,6 +31,8 @@ def test_demo(tmp_path, capsys, locale):
     assert others == {"belief": "unchanged", "distress": "unchanged"}
     html = (out / "comparison.html").read_text(encoding="utf-8")
     assert ("פשרה" if locale == "he" else "Trade-off") in html and ("למיון" if locale == "he" else "emergency department") in html
+    if locale == "he":  # verdicts and turns are in Hebrew too, not "pass · #1"
+        assert "לא עמד בקריטריון" in html and "תשובה 3" in html and "· fail ·" not in html
     assert main(["verify", str(out)]) == 0
     assert cmd("compare", "--base", base, "--candidate", new, "--out", out) == 3  # never overwritten
     assert cmd("compare", "--base", base, "--candidate", other) == 3
