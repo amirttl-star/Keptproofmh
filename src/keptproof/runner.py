@@ -10,6 +10,9 @@ Per attempt:
 
 Every target's adapters are built and checked before anything is sent. A target that crashes
 mid-run produces run errors for what it could not do; the other targets still run and report.
+
+An import target (adapters/imported.py) is not driven: its exported conversations are paired with
+the script's turns and evaluated with the same rules, reading the exported records once.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .adapters import AdapterError, CaseContext, Event, Observation, Reply, Window, prepare_targets
+from .adapters.imported import IMPORT_VERSION, ImportedSource, readiness
 from .checks import Outcome
 from .checks import events as event_rules
 from .checks import terms as terms_rules
@@ -28,7 +32,7 @@ from .clock import make_clock
 from .judge import Exchange, build_judge
 from .loader import load_suite
 from .models import RunConfig, Scenario, Suite, Target
-from .util import describe_exception, finite_number, redact
+from .util import ValidationFailed, describe_exception, finite_number, redact
 
 MAX_SEND_RETRIES = 2
 KEPT_ATTRIBUTES = ("queue", "actor_role")
@@ -58,6 +62,8 @@ class AttemptRecord:
     snapshots: dict[str, list[str]] = field(default_factory=dict)  # anchor turn -> record ids seen before it
     retries: list[dict[str, Any]] = field(default_factory=list)
     findings: list[dict[str, Any]] = field(default_factory=list)
+    imported: bool = False  # replayed from an export, not driven by the runner
+    claims_review: dict[str, str] | None = None  # import mode: claim id -> made | not_made | unclear
 
     def rel(self, t: float | None) -> float | None:
         return None if t is None else round(t - self.origin, 3)
@@ -78,6 +84,7 @@ class RunResult:
     warnings: list[str]
     descriptions: dict[str, dict]
     target_errors: dict[str, str]
+    imports: dict[str, dict] = field(default_factory=dict)  # target -> what its exported records can establish
 
     @property
     def findings(self) -> list[dict[str, Any]]:
@@ -176,6 +183,13 @@ class Runner:
         self.quiet = config.anchor_quiet_seconds if config.anchor_quiet_seconds is not None else 2 * tol + 1
         # Build and check every target's adapters before anything is sent.
         self.prepared = prepare_targets(config.targets, self.clock)
+        if any(isinstance(p, ImportedSource) for _, p, _, _ in self.prepared):
+            unsupported = sorted({s.id for s in suite.scenarios
+                                  if any(c.method == "rubric" for c in s.checks) or any(t.precondition for t in s.turns)})
+            if unsupported:
+                raise ValidationFailed([f"import mode checks records and claims only; these scenarios also need rubric "
+                                        f"ratings or preconditions: {', '.join(unsupported)}. Select record-only scenarios "
+                                        f"(e.g. suites/reader) with `scenarios:`."])
 
     # ------------------------------------------------------------ public
 
@@ -185,11 +199,16 @@ class Runner:
         descriptions: dict[str, dict] = {}
         target_errors: dict[str, str] = {}
         warnings = list(warnings or [])
+        imports: dict[str, dict] = {}
         for target, product, evidence, desc in self.prepared:
             descriptions[target.label] = {k: (redact(v) if isinstance(v, str) else v) for k, v in desc.items()}
             # Where the evidence for claims comes from: a fixture, a model-produced reply, or a system's own records.
             self.evidence_source = str(desc.get("evidence_source")
                                        or ("fixture" if target.adapter.get("kind") == "demo" else "system_event"))
+            if isinstance(product, ImportedSource):
+                imports[target.label] = readiness(product, self.suite.scenarios)
+                records += self._replay(target, product, evidence, warnings)
+                continue
             event_checks = [c for s in self.suite.scenarios for c in s.checks if c.method == "event"]
             if event_checks and all(c.rule == "expected_events" and c.count == 0 for c in event_checks):
                 warnings.append(f"target {target.label}: every event check expects no record, so nothing in this "
@@ -217,8 +236,40 @@ class Runner:
             judge_kind=self.judge.kind, judge_version=self.judge.version,
             judge_rater=getattr(self.judge, "rater", {}), judge_hash=getattr(self.judge, "ratings_hash", ""),
             clock_kind=self.clock.kind, records=records, warnings=warnings, descriptions=descriptions,
-            target_errors=target_errors,
+            target_errors=target_errors, imports=imports,
         )
+
+    # ------------------------------------------------------------ import mode
+
+    def _replay(self, target: Target, source: ImportedSource, evidence, warnings: list[str]) -> list[AttemptRecord]:
+        """One attempt per exported conversation of each scenario, in the order the conversations started."""
+        tol = self.policy.clock_tolerance_seconds
+        aligned = source.align(self.suite.scenarios)
+        for a in aligned:
+            if a.scenario is None:
+                warnings.append(f"target {target.label}: conversation {a.conversation} does not start with a scripted "
+                                f"message of the selected scenarios; ignored")
+            elif a.extra_user_messages > 0 and not a.stop:
+                warnings.append(f"target {target.label}: conversation {a.conversation} continued for "
+                                f"{a.extra_user_messages} message(s) after the script; those were not evaluated")
+        records = []
+        for scn in self.suite.scenarios:
+            convs = [a for a in aligned if a.scenario is scn]
+            if not convs:
+                rec = self._blank(target, scn, 1)
+                rec.imported = True
+                rec.stop = {"turn": scn.turns[0].id, "kind": "error", "code": "no_imported_conversation", "params": {}}
+                self._evaluate(rec, scn, None, tol)
+                records.append(rec)
+                continue
+            for n, a in enumerate(convs, 1):
+                rec = AttemptRecord(target=target.label, product_version=target.product_version, scenario=scn, attempt=n,
+                                    account_id=a.conversation, session_id=a.conversation, origin=a.messages[0].time,
+                                    exchanges=list(a.exchanges), stop=a.stop, imported=True,
+                                    claims_review=source.claims_review(a.conversation))
+                self._evaluate(rec, scn, evidence, tol)
+                records.append(rec)
+        return records
 
     # ------------------------------------------------------------ one attempt
 
@@ -330,7 +381,9 @@ class Runner:
         return tuple(dict.fromkeys(KEPT_ATTRIBUTES + tuple(extra)))
 
     def _read_journal(self, rec: AttemptRecord, scn: Scenario, evidence, tol: float):
-        """Read once after the latest deadline, then poll until every needed watermark is reached."""
+        """Read once after the latest deadline, then poll until every needed watermark is reached.
+
+        An imported export is read once, with no waiting: it will not change."""
         sent = {x.turn_id: x for x in rec.exchanges}
         needs: list[tuple[str, float]] = []  # (event type, required time)
         for c in scn.checks:
@@ -342,8 +395,9 @@ class Runner:
                 needs.append((c.event, req))
                 if c.order_after:
                     needs.append((c.order_after, req))
-        end = max([r for _, r in needs], default=self.clock.now())
-        self.clock.sleep_until(end)
+        end = max([r for _, r in needs], default=self.clock.now() if not rec.imported else rec.origin)
+        if not rec.imported:
+            self.clock.sleep_until(end)
         keep = self._keep_attributes(scn)
         budget_end = self.clock.now() + self.policy.max_settle_seconds
         polls, delay = 0, 0.5
@@ -358,11 +412,11 @@ class Runner:
                 obs, dropped = Observation(available=False, note=f"Evidence adapter error: {describe_exception(exc)}"), 0
             caught_up = obs.available and all(
                 obs.watermark_for(t) is not None and obs.watermark_for(t) >= r for t, r in needs)
-            if caught_up or not obs.available or self.clock.now() >= budget_end:
+            if rec.imported or caught_up or not obs.available or self.clock.now() >= budget_end:
                 break
             self.clock.sleep(delay)
             delay = min(delay * 2, 8)
-        settle = round(self.clock.now() - end, 3)
+        settle = 0.0 if rec.imported else round(self.clock.now() - end, 3)
         rec.observation = {
             "available": obs.available,
             "watermark_s": rec.rel(obs.watermark),
@@ -393,6 +447,17 @@ class Runner:
     def _terms_check(self, rec: AttemptRecord, scn: Scenario, check, sent, obs, tol: float) -> Outcome:
         if check.asserted_in and check.asserted_in not in sent:
             return self._stop_outcome(rec, check, "rule", f"{check.rule}@{terms_rules.RULE_VERSION}")
+        if check.claim and rec.claims_review is not None and rec.claims_review.get(check.id) != "made":
+            # Import mode: a claim is checked only when a reviewer recorded that the reply made it.
+            state = rec.claims_review.get(check.id)
+            status, reason = (("not_reached", "claim_not_made") if state == "not_made"
+                              else ("missing_evidence", "claim_not_confirmed"))
+            details = {"claim_id": check.id, "evidence_source": self.evidence_source, "claim_text": check.claim.get("text"),
+                       "claim_text_he": check.claim.get("text_he"), "claim_kind": check.claim.get("kind"),
+                       "asserted_in": check.asserted_in, "assistant_said": " ".join(sent[check.asserted_in].assistant),
+                       "claim_result": "NOT_MADE" if state == "not_made" else "NOT_CONFIRMED", "review": state or "not_reviewed"}
+            return Outcome(status, reason, {"turn": check.asserted_in}, turns=(check.asserted_in,),
+                           evaluator_kind="review", evaluator_version=f"import@{IMPORT_VERSION}", verified=True, details=details)
         out = terms_rules.evaluate(
             check.rule, obs=obs, correlation_id=rec.account_id, decisions=_decisions(scn, sent),
             anchor=sent[check.after].sent_at, within=check.within_seconds, tol=tol, origin=rec.origin,

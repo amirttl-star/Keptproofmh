@@ -120,6 +120,14 @@ def test_regulatory_section_links_results(flagship):
     assert rows["eu.ai-act/art50.1@1"]["applicability"] == "undecided" and rows["eu.ai-act/art50.1@1"]["missing_facts"]
 
 
+def test_lights_follow_the_release_decision_and_live_runs_are_not_assessed(flagship):
+    results = flagship[2]
+    lights, decisions = results["lights"], {d["target"]: d["exit_code"] for d in results["decisions"]}
+    colour = {0: "green", 1: "red", 2: "amber"}
+    assert {k: v["result"]["color"] for k, v in lights.items()} == {k: colour[c] for k, c in decisions.items()}
+    assert {v["evidence"]["color"] for v in lights.values()} == {"grey"}
+
+
 def test_report_lists_sources_to_review_for_declared_markets(flagship):
     _, out, results = flagship
     review = results["regulatory"]["catalogue"]

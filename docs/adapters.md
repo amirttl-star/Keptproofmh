@@ -1,5 +1,8 @@
 # Adapter contract (0.2)
 
+To try a service without writing an adapter, use [import mode](import.md): the vendor runs the
+script on its test system and sends the transcript and the event log; a mapping file does the rest.
+
 The core never sees vendor details. Endpoints, credentials and permissions live in the adapter's
 configuration; secrets come from the environment, never from the repository.
 

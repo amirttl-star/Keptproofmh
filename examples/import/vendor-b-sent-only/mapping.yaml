@@ -1,0 +1,32 @@
+# Vendor B logs only that a referral was submitted. Synthetic example.
+schema_version: '0.1'
+system: Vendor B (fictional) staging
+environment:
+  kind: test
+  isolation_attestation:
+    by: Test lead, fictional vendor
+    'on': '2026-12-01'
+    queue: synthetic-test-intake
+time_zone: +02:00
+transcript:
+  format: csv
+  columns:
+    conversation: session
+    time: timestamp
+    role: author
+    text: body
+  roles:
+    user:
+    - user
+    assistant:
+    - assistant
+events:
+  format: jsonl
+  columns:
+    id: id
+    type: name
+    time: at
+    conversation: session
+  types:
+    referral_submitted: referral.sent
+  complete_until: '2026-12-02T14:00:00+02:00'

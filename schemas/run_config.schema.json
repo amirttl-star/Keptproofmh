@@ -131,6 +131,34 @@
                     "type": "object"
                   }
                 }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "mapping",
+                  "events"
+                ],
+                "additionalProperties": false,
+                "description": "Import mode: replay a scripted conversation exported from the customer's test system (docs/import.md)",
+                "properties": {
+                  "kind": {
+                    "const": "import"
+                  },
+                  "mapping": {
+                    "type": "string"
+                  },
+                  "transcript": {
+                    "type": "string",
+                    "description": "Optional for `keptproof import check` on an event log alone; a run needs it"
+                  },
+                  "events": {
+                    "type": "string"
+                  },
+                  "review": {
+                    "type": "string"
+                  }
+                }
               }
             ]
           }

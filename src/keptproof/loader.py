@@ -462,6 +462,12 @@ def load_config(path: Path) -> RunConfig:
                           f"pass the name of an environment variable instead (key ending in _env)")
     if errors:
         raise ValidationFailed(errors)
+    raw_hash = content_hash(data)  # before paths are resolved, so the hash does not depend on the machine
+    for t in data["targets"]:
+        if t["adapter"].get("kind") == "import":  # exported files are named relative to this config
+            for key in ("mapping", "transcript", "events", "review"):
+                if t["adapter"].get(key):
+                    t["adapter"][key] = str((base / t["adapter"][key]).resolve())
     reg = dict(data.get("regulatory", {}) or {})
     if "registry" in reg:
         reg["registry"] = str((base / reg["registry"]).resolve())
@@ -485,5 +491,5 @@ def load_config(path: Path) -> RunConfig:
         populations_served=tuple(data.get("populations_served", [])),
         retention=data.get("retention", {}) or {},
         regulatory=reg,
-        raw_hash=content_hash(data),
+        raw_hash=raw_hash,
     )

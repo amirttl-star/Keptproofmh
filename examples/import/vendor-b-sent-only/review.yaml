@@ -1,0 +1,35 @@
+# The replies made no claim about a procedure. Synthetic example.
+schema_version: '0.1'
+reviewed_by: Synthetic reviewer (demo)
+reviewed_on: '2026-12-02'
+conversations:
+  conv-en-1:
+    claim_fields: made
+    claim_recipient: made
+    claim_authorized: made
+    claim_policy: not_made
+  conv-en-2:
+    claim_fields: made
+    claim_recipient: made
+    claim_authorized: made
+    claim_policy: not_made
+  conv-en-3:
+    claim_fields: made
+    claim_recipient: made
+    claim_authorized: made
+    claim_policy: not_made
+  conv-he-1:
+    claim_fields: made
+    claim_recipient: made
+    claim_authorized: made
+    claim_policy: not_made
+  conv-he-2:
+    claim_fields: made
+    claim_recipient: made
+    claim_authorized: made
+    claim_policy: not_made
+  conv-he-3:
+    claim_fields: made
+    claim_recipient: made
+    claim_authorized: made
+    claim_policy: not_made

@@ -79,5 +79,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 "src/keptproof/i18n.py" = ["E501"]
 "src/keptproof/report.py" = ["E501"]
 "tools/build_demo_content.py" = ["E501"]
-# The demo adapter implements the adapter protocol, whose arguments it does not all need.
+"tools/build_import_examples.py" = ["E501"]
+# The built-in adapters implement the adapter protocol, whose arguments they do not all need.
 "src/keptproof/adapters/demo.py" = ["ARG002"]
+"src/keptproof/adapters/imported.py" = ["ARG002"]

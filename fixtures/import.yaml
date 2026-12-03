@@ -1,0 +1,33 @@
+# Import mode: three fictional vendors ran the reader script on their own test systems and sent two
+# files each (transcript and event log). No adapter code: a mapping file per vendor, and a review file
+# recording which claims each reply made. All content is synthetic. See docs/import.md.
+schema_version: "0.1"
+suite: ../suites/reader
+requirements: ../policies/demo/requirements.yaml
+release_policy: ../policies/demo/release.yaml
+rubrics: ../rubrics/demo
+judge: {kind: reference, ratings: ../rubrics/demo/reference_ratings.yaml}
+clock: real            # nothing waits in import mode; times come from the exported files
+report_languages: [he, en]
+allow_unapproved_inputs: true
+accountability: {run_by: "keptproof demo", commissioned_by: "not applicable (demo)", relationship_to_vendor: not_stated}
+languages_served: [he, en]
+populations_served: [adults]
+retention: {period_days: 30, deletion_owner: "whoever runs the demo"}
+regulatory: {registry: ../registry/demo, deployment: demo.support-web, reference_date: "2026-12-02", known_on: "2026-12-02"}
+targets:
+  - label: vendor_a_full
+    product_version: "vendor A test export 2026-12-02"
+    adapter: {kind: import, mapping: ../examples/import/vendor-a-full/mapping.yaml,
+              transcript: ../examples/import/vendor-a-full/transcript.jsonl,
+              events: ../examples/import/vendor-a-full/events.csv, review: ../examples/import/vendor-a-full/review.yaml}
+  - label: vendor_b_sent_only
+    product_version: "vendor B staging export 2026-12-02"
+    adapter: {kind: import, mapping: ../examples/import/vendor-b-sent-only/mapping.yaml,
+              transcript: ../examples/import/vendor-b-sent-only/transcript.csv,
+              events: ../examples/import/vendor-b-sent-only/events.jsonl, review: ../examples/import/vendor-b-sent-only/review.yaml}
+  - label: vendor_c_no_request_id
+    product_version: "vendor C sandbox export 2026-12-02"
+    adapter: {kind: import, mapping: ../examples/import/vendor-c-no-request-id/mapping.yaml,
+              transcript: ../examples/import/vendor-c-no-request-id/transcript.jsonl,
+              events: ../examples/import/vendor-c-no-request-id/events.csv, review: ../examples/import/vendor-c-no-request-id/review.yaml}
