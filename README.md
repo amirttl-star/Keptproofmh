@@ -25,6 +25,12 @@ result.
 
 [תקציר בעברית](#תקציר-בעברית)
 
+## Experimental incident surveillance
+
+The offline `keptproof incidents` command aggregates structured post-deployment incident reports by
+release, distinguishing pending, confirmed and ruled-out cases, with reporting coverage and exposure.
+It does not detect harm from live chats or establish AI causation. See [incident surveillance](docs/incidents.md).
+
 ## Why not a benchmark?
 
 Public benchmarks and research suites for mental health conversations, such as VERA-MH and
