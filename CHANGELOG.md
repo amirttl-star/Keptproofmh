@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Source catalogue, Israel (reviewed 2026-12-03): eight entries added. They are the Privacy Protection
+  Authority's guidance on transferring medical information by digital means, its PETs guide for AI
+  systems, its statement on appointing a privacy protection officer under Amendment 13, and its
+  recommendations on personal use of AI agents. Also added: the Ministry of Health cyber protection
+  doctrine for health organisations, with the March 2026 emergency directive on generative AI tools
+  as a dated note (no public copy); the health AI regulatory sandbox; and the Israel Medical
+  Association's and the nurses' ethics rules for AI. The notes on the PPA AI guidance (still a draft),
+  the Ministry of Health AI trials principles (version 2.0), the public-sector AI guide (version 1.0)
+  and the Psychologists Law (no AI guidance from the Israel Psychological Association found) are
+  updated. 116 sources in all; `docs/sources.md` and the demo reports are regenerated.
 - Hebrew comparison and run reports of the conversation safety track show verdicts, attempts and
   reply numbers in Hebrew, and the registry coverage column (declared coverage, patterns matched,
   missing patterns, and the coverage counted when it differs) is worded through the translation
