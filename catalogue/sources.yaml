@@ -1,0 +1,1221 @@
+# keptproof source catalogue: regulations, guidance and standards worth reviewing, by market.
+#
+# What this is: a starting list of official sources for organisations that run mental health
+# conversational AI, so the people responsible know where to look for each market they serve.
+# What this is not: a statement of which sources apply to a deployment, a complete list, or legal
+# advice. Notes are short working notes in plain words. Applicability is decided by the
+# organisation's accountable people and recorded in a registry (see docs/regulatory.md).
+#
+# Markets use ISO 3166 codes (IL, US, GB; subdivisions such as US-CA, CA-QC, GB-ENG), EU, or
+# international. verified_on is the date the link and status were last checked; null means the
+# entry has not been checked yet. Corrections and additions are welcome (see CONTRIBUTING.md).
+schema_version: "0.1"
+reviewed_on: "2026-12-02"
+entries:
+
+  # ---------------------------------------------------------------- international
+  - id: who.ai-ethics-2021
+    market: international
+    title: "Ethics and governance of artificial intelligence for health: WHO guidance (2021)"
+    authority: "World Health Organization"
+    kind: official_guidance
+    status: current
+    topics: [ai_governance, clinical_safety]
+    official_url: "https://www.who.int/publications/i/item/9789240029200"
+    note: "Six consensus principles for AI in health and recommendations for governments, developers and providers. Not binding; often cited by national policies."
+    verified_on: "2026-12-02"
+  - id: who.lmm-guidance
+    market: international
+    title: "Ethics and governance of AI for health: guidance on large multi-modal models"
+    authority: "World Health Organization"
+    kind: official_guidance
+    status: current
+    topics: [ai_governance, clinical_safety, ai_transparency]
+    official_url: "https://www.who.int/publications/i/item/9789240084759"
+    note: "Extends the 2021 guidance to generative models, with separate recommendations for developers, providers and governments."
+    verified_on: "2026-12-02"
+  - id: oecd.ai-recommendation
+    market: international
+    title: "OECD Recommendation of the Council on Artificial Intelligence (OECD-LEGAL-0449), as amended in 2024"
+    authority: "OECD"
+    kind: policy
+    status: current
+    topics: [ai_governance, ai_transparency]
+    official_url: "https://legalinstruments.oecd.org/en/instruments/OECD-LEGAL-0449"
+    note: "Principles for trustworthy AI adhered to by OECD members and others. Several national AI policies and regulator guidance, including in Israel, refer to them."
+    verified_on: "2026-12-02"
+  - id: unesco.ai-ethics
+    market: international
+    title: "UNESCO Recommendation on the Ethics of Artificial Intelligence (2021)"
+    authority: "UNESCO"
+    kind: policy
+    status: current
+    topics: [ai_governance]
+    official_url: "https://unesdoc.unesco.org/ark:/48223/pf0000381137"
+    note: "Global ethics framework adopted by UNESCO member states in November 2021; sets values and policy areas rather than product rules."
+    verified_on: "2026-12-02"
+  - id: coe.cets-225
+    market: international
+    title: "Council of Europe Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law (CETS No. 225)"
+    authority: "Council of Europe"
+    kind: treaty
+    status: not_yet_applicable
+    topics: [ai_governance]
+    official_url: "https://www.coe.int/en/web/conventions/full-list?module=signatures-by-treaty&treatynum=225"
+    note: "Treaty open to non-member states. It enters into force after five ratifications, at least three by Council of Europe members; check the treaty office page for its status and for your country."
+    verified_on: "2026-12-02"
+  - id: imdrf.samd-n41
+    market: international
+    title: "IMDRF N41: Software as a Medical Device, Clinical Evaluation (2017)"
+    authority: "International Medical Device Regulators Forum"
+    kind: official_guidance
+    status: current
+    topics: [medical_device, evidence_and_reporting]
+    official_url: "https://www.imdrf.org/sites/default/files/docs/imdrf/final/technical/imdrf-tech-170921-samd-n41-clinical-evaluation_1.pdf"
+    note: "Shared approach to clinical evaluation of software as a medical device; many national regulators build on it."
+    verified_on: "2026-12-02"
+  - id: iso.42001
+    market: international
+    title: "ISO/IEC 42001:2023 Artificial intelligence management system"
+    authority: "ISO/IEC"
+    kind: standard
+    status: current
+    topics: [ai_governance, quality_management]
+    official_url: "https://www.iso.org/standard/42001"
+    note: "Certifiable management system for organisations that develop or use AI."
+    verified_on: "2026-12-02"
+  - id: iso.23894
+    market: international
+    title: "ISO/IEC 23894:2023 AI: guidance on risk management"
+    authority: "ISO/IEC"
+    kind: standard
+    status: current
+    topics: [ai_governance]
+    official_url: "https://www.iso.org/standard/77304.html"
+    note: "Applies general risk management practice to AI systems."
+    verified_on: "2026-12-02"
+  - id: iso.42005
+    market: international
+    title: "ISO/IEC 42005:2025 AI system impact assessment"
+    authority: "ISO/IEC"
+    kind: standard
+    status: current
+    topics: [ai_governance]
+    official_url: "https://www.iso.org/standard/42005"
+    note: "How to assess the effects of an AI system on people and groups; useful alongside privacy impact assessments."
+    verified_on: "2026-12-02"
+  - id: iso.14971
+    market: international
+    title: "ISO 14971:2019 Medical devices: application of risk management"
+    authority: "ISO"
+    kind: standard
+    status: current
+    topics: [medical_device, clinical_safety]
+    official_url: "https://www.iso.org/standard/72704.html"
+    note: "Risk management standard recognised by medical device regulators in many markets."
+    verified_on: "2026-12-02"
+  - id: iso.13485
+    market: international
+    title: "ISO 13485:2016 Medical devices: quality management systems"
+    authority: "ISO"
+    kind: standard
+    status: current
+    topics: [medical_device, quality_management]
+    official_url: "https://www.iso.org/standard/13485"
+    note: "Quality management system for medical device manufacturers; the basis of the US QMSR and of many national schemes."
+    verified_on: "2026-12-02"
+  - id: iec.62304
+    market: international
+    title: "IEC 62304:2006 Medical device software: software life cycle processes"
+    authority: "IEC"
+    kind: standard
+    status: current
+    topics: [medical_device, quality_management]
+    official_url: "https://www.iso.org/standard/38421.html"
+    note: "Life-cycle requirements for software that is, or is part of, a medical device."
+    verified_on: "2026-12-02"
+  - id: iec.62366-1
+    market: international
+    title: "IEC 62366-1:2015 Medical devices: application of usability engineering"
+    authority: "IEC"
+    kind: standard
+    status: current
+    topics: [medical_device, clinical_safety]
+    official_url: "https://www.iso.org/standard/63179.html"
+    note: "Usability engineering to reduce use errors; relevant to how users understand what a service will do."
+    verified_on: "2026-12-02"
+  - id: iec.82304-1
+    market: international
+    title: "IEC 82304-1:2016 Health software: general requirements for product safety"
+    authority: "IEC"
+    kind: standard
+    status: current
+    topics: [clinical_safety, quality_management]
+    official_url: "https://www.iso.org/standard/59543.html"
+    note: "Safety requirements for health software products that run on general-purpose platforms."
+    verified_on: "2026-12-02"
+  - id: iso.ts-82304-2
+    market: international
+    title: "ISO/TS 82304-2:2021 Health software: quality and reliability of health and wellness apps"
+    authority: "ISO"
+    kind: standard
+    status: current
+    topics: [clinical_safety, privacy, evidence_and_reporting]
+    official_url: "https://www.iso.org/standard/78182.html"
+    note: "Quality requirements and a label for health and wellness apps, covering safety, privacy, evidence and usability."
+    verified_on: "2026-12-02"
+  - id: iso.27001
+    market: international
+    title: "ISO/IEC 27001:2022 Information security management systems"
+    authority: "ISO/IEC"
+    kind: standard
+    status: current
+    topics: [cybersecurity]
+    official_url: "https://www.iso.org/standard/27001"
+    note: "Certifiable information security management system."
+    verified_on: "2026-12-02"
+  - id: iso.27701
+    market: international
+    title: "ISO/IEC 27701:2025 Privacy information management systems"
+    authority: "ISO/IEC"
+    kind: standard
+    status: current
+    topics: [privacy]
+    official_url: "https://www.iso.org/standard/27701"
+    note: "Privacy management requirements and guidance for controllers and processors."
+    verified_on: "2026-12-02"
+  - id: iec.81001-5-1
+    market: international
+    title: "IEC 81001-5-1:2021 Health software and health IT: security activities in the product life cycle"
+    authority: "IEC"
+    kind: standard
+    status: current
+    topics: [cybersecurity, medical_device]
+    official_url: "https://www.iso.org/standard/76097.html"
+    note: "Secure development life cycle for health software; recognised by several device regulators."
+    verified_on: "2026-12-02"
+  - id: w3c.wcag-22
+    market: international
+    title: "Web Content Accessibility Guidelines (WCAG) 2.2"
+    authority: "W3C"
+    kind: standard
+    status: current
+    topics: [accessibility]
+    official_url: "https://www.w3.org/TR/WCAG22/"
+    note: "Accessibility criteria for web content; many national accessibility rules refer to WCAG."
+    verified_on: null
+  - id: guideline.chart
+    market: international
+    title: "CHART statement: reporting guideline for chatbot health advice studies"
+    authority: "CHART collaborative (BMJ Medicine)"
+    kind: reporting_guideline
+    status: current
+    topics: [evidence_and_reporting]
+    official_url: "https://doi.org/10.1136/bmjmed-2025-001632"
+    note: "What studies of chatbot health advice should report; useful when presenting evidence about a service."
+    verified_on: "2026-12-02"
+  - id: guideline.decide-ai
+    market: international
+    title: "DECIDE-AI: reporting guideline for early-stage clinical evaluation of AI decision support"
+    authority: "DECIDE-AI Steering Group (BMJ)"
+    kind: reporting_guideline
+    status: current
+    topics: [evidence_and_reporting, clinical_safety]
+    official_url: "https://www.bmj.com/content/377/bmj-2022-070904"
+    note: "Reporting items for first clinical use of AI decision support, including human factors and safety."
+    verified_on: "2026-12-02"
+  - id: guideline.future-ai
+    market: international
+    title: "FUTURE-AI: international consensus guideline for trustworthy and deployable AI in healthcare"
+    authority: "FUTURE-AI Consortium (BMJ)"
+    kind: reporting_guideline
+    status: current
+    topics: [ai_governance, evidence_and_reporting]
+    official_url: "https://www.bmj.com/content/388/bmj-2024-081554"
+    note: "Consensus recommendations across the AI life cycle: fairness, traceability, usability, robustness, explainability."
+    verified_on: "2026-12-02"
+  - id: guideline.spirit-ai
+    market: international
+    title: "SPIRIT-AI extension: guidelines for clinical trial protocols involving AI"
+    authority: "SPIRIT-AI and CONSORT-AI Working Group (Nature Medicine)"
+    kind: reporting_guideline
+    status: current
+    topics: [evidence_and_reporting]
+    official_url: "https://www.nature.com/articles/s41591-020-1037-7"
+    note: "Protocol items for trials of AI interventions."
+    verified_on: "2026-12-02"
+  - id: guideline.consort-ai
+    market: international
+    title: "CONSORT-AI extension: reporting guidelines for clinical trial reports involving AI"
+    authority: "SPIRIT-AI and CONSORT-AI Working Group"
+    kind: reporting_guideline
+    status: current
+    topics: [evidence_and_reporting]
+    official_url: "https://pubmed.ncbi.nlm.nih.gov/32908283/"
+    note: "Reporting items for trial results of AI interventions."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- European Union
+  - id: eu.ai-act
+    market: EU
+    title: "Regulation (EU) 2024/1689 (AI Act), consolidated text of 27 July 2026"
+    authority: "European Union"
+    kind: law
+    status: phased
+    key_dates:
+      - {date: "2025-02-02", what: "Prohibited practices (Art. 5) apply"}
+      - {date: "2026-08-02", what: "Transparency obligations (Art. 50) apply"}
+      - {date: "2027-12-02", what: "High-risk systems listed in Annex III (as amended by Regulation (EU) 2026/1744)"}
+      - {date: "2028-08-02", what: "High-risk systems under Annex I product law, including medical devices"}
+    topics: [ai_transparency, ai_governance, medical_device, minors]
+    official_url: "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng"
+    note: "Art. 50 requires telling people they are interacting with an AI system; Art. 5 bans manipulative techniques and exploiting vulnerabilities such as age. Sources differ on the transitional date for Art. 50(2) for systems already on the market: check the consolidated text."
+    verified_on: "2026-12-02"
+  - id: eu.ai-act-prohibitions-guidelines
+    market: EU
+    title: "Commission Guidelines on prohibited artificial intelligence practices under the AI Act"
+    authority: "European Commission"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2025-02-04", what: "Published"}
+    topics: [ai_governance, minors, crisis_and_safety]
+    official_url: "https://digital-strategy.ec.europa.eu/en/library/commission-publishes-guidelines-prohibited-artificial-intelligence-ai-practices-defined-ai-act"
+    note: "Non-binding interpretation of Art. 5 with examples, including harmful manipulation and exploitation of vulnerable users; relevant to conversation designs that steer users."
+    verified_on: "2026-12-02"
+  - id: eu.gdpr
+    market: EU
+    title: "Regulation (EU) 2016/679 (General Data Protection Regulation)"
+    authority: "European Union"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2018-05-25", what: "Applies"}
+    topics: [privacy, health_data, consent, automated_decisions, minors]
+    official_url: "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    note: "Health data is a special category (Art. 9). Also relevant: conditions for consent (Art. 7), children and online services (Art. 8), solely automated decisions (Art. 22), impact assessments (Art. 35)."
+    verified_on: "2026-12-02"
+  - id: eu.edpb-opinion-28-2024
+    market: EU
+    title: "EDPB Opinion 28/2024 on data protection aspects of processing personal data in the context of AI models"
+    authority: "European Data Protection Board"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2024-12-17", what: "Adopted"}
+    topics: [privacy]
+    official_url: "https://edpb.europa.eu/system/files/2024-12/edpb_opinion_202428_ai-models_en.pdf"
+    note: "When an AI model can be treated as anonymous, how legitimate interest is assessed, and what unlawful training means for later use."
+    verified_on: "2026-12-02"
+  - id: eu.mdr
+    market: EU
+    title: "Regulation (EU) 2017/745 on medical devices (MDR)"
+    authority: "European Union"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2021-05-26", what: "Applies"}
+    topics: [medical_device, clinical_safety, quality_management]
+    official_url: "https://eur-lex.europa.eu/eli/reg/2017/745/oj"
+    note: "Software intended for diagnosis, prevention, monitoring or treatment, including of mental disorders, can be a medical device; Annex VIII rule 11 classifies such software."
+    verified_on: "2026-12-02"
+  - id: eu.mdcg-2019-11
+    market: EU
+    title: "MDCG 2019-11 rev.1: qualification and classification of software under the MDR and IVDR"
+    authority: "Medical Device Coordination Group (European Commission)"
+    kind: official_guidance
+    status: current
+    topics: [medical_device]
+    official_url: "https://health.ec.europa.eu/document/download/b45335c5-1679-4c71-a91c-fc7a4d37f12b_en?filename=mdcg_2019_11_en.pdf"
+    note: "Decision steps for whether software is a medical device and how rule 11 applies, with examples. Revision 1 was published in June 2025."
+    verified_on: "2026-12-02"
+  - id: eu.ehds
+    market: EU
+    title: "Regulation (EU) 2025/327 on the European Health Data Space (EHDS)"
+    authority: "European Union"
+    kind: law
+    status: not_yet_applicable
+    key_dates:
+      - {date: "2025-03-26", what: "Entered into force"}
+      - {date: "2027-03-26", what: "General date of application; later stages in 2029, 2031 and 2035"}
+    topics: [health_data, privacy]
+    official_url: "https://health.ec.europa.eu/ehealth-digital-health-and-care/european-health-data-space-regulation-ehds_en"
+    note: "Rights over electronic health data, rules for health record systems and secondary use, and obligations for wellness apps that claim interoperability with health record systems."
+    verified_on: "2026-12-02"
+  - id: eu.pld
+    market: EU
+    title: "Directive (EU) 2024/2853 on liability for defective products"
+    authority: "European Union"
+    kind: law
+    status: not_yet_applicable
+    key_dates:
+      - {date: "2026-12-09", what: "Transposition deadline for member states"}
+      - {date: "2026-12-08", what: "Applies to products placed on the market or put into service after this date (as corrected in May 2026)"}
+    topics: [liability]
+    official_url: "https://eur-lex.europa.eu/eli/dir/2024/2853/oj"
+    note: "Software, including AI systems, counts as a product for no-fault liability; national laws implement the directive."
+    verified_on: "2026-12-02"
+  - id: eu.cra
+    market: EU
+    title: "Regulation (EU) 2024/2847 (Cyber Resilience Act)"
+    authority: "European Union"
+    kind: law
+    status: phased
+    key_dates:
+      - {date: "2026-09-11", what: "Vulnerability and incident reporting (Art. 14) applies"}
+      - {date: "2027-12-11", what: "Main obligations apply"}
+    topics: [cybersecurity]
+    official_url: "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng"
+    note: "Products with digital elements. Medical devices under the MDR are outside its scope, and remote processing is covered only as part of a product: check scope first."
+    verified_on: "2026-12-02"
+  - id: eu.eaa
+    market: EU
+    title: "Directive (EU) 2019/882 (European Accessibility Act)"
+    authority: "European Union"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-06-28", what: "Applies"}
+    topics: [accessibility]
+    official_url: "https://eur-lex.europa.eu/eli/dir/2019/882/oj"
+    note: "Accessibility requirements for listed consumer products and services, implemented in national law; check whether the service is in its list."
+    verified_on: "2026-12-02"
+  - id: eu.dsa
+    market: EU
+    title: "Regulation (EU) 2022/2065 (Digital Services Act)"
+    authority: "European Union"
+    kind: law
+    status: current
+    topics: [minors, consumer_protection]
+    official_url: "https://eur-lex.europa.eu/eli/reg/2022/2065/oj"
+    note: "Applies to intermediary services and online platforms. Art. 28 requires platforms accessible to minors to ensure a high level of privacy, safety and security."
+    verified_on: "2026-12-02"
+  - id: eu.dsa-minors-guidelines
+    market: EU
+    title: "Commission guidelines on measures to ensure a high level of privacy, safety and security for minors online (Art. 28 DSA)"
+    authority: "European Commission"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2025-07-14", what: "Published"}
+    topics: [minors]
+    official_url: "https://eur-lex.europa.eu/eli/C/2025/5519/oj"
+    note: "The benchmark the Commission uses to assess Art. 28(1), including age assurance and default settings for minors."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- Israel
+  - id: il.privacy-protection-law
+    market: IL
+    title: "Privacy Protection Law, 5741-1981, as amended by Amendment 13: Privacy Protection Authority professional guide"
+    title_original: "חוק הגנת הפרטיות, התשמ\"א-1981 (תיקון מס' 13)"
+    authority: "Israel Privacy Protection Authority"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-08-14", what: "Amendment 13 in force"}
+    topics: [privacy, health_data, consent]
+    official_url: "https://www.gov.il/he/pages/sguide_tikon13_professional_new"
+    note: "Amendment 13 updated definitions, including information of special sensitivity such as health information, and expanded the authority's enforcement powers."
+    verified_on: "2026-12-02"
+  - id: il.data-security-regs
+    market: IL
+    title: "Privacy Protection (Data Security) Regulations, 5777-2017"
+    title_original: "תקנות הגנת הפרטיות (אבטחת מידע), התשע\"ז-2017"
+    authority: "Israel Privacy Protection Authority"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2018-05-08", what: "In force"}
+    topics: [privacy, cybersecurity, health_data]
+    official_url: "https://www.gov.il/he/pages/data_security_regulation"
+    note: "Security levels for databases, access permissions by role, incident handling and documentation."
+    verified_on: "2026-12-02"
+  - id: il.ppa-ai-guidance-draft
+    market: IL
+    title: "Privacy Protection Authority draft guidance: application of the Privacy Protection Law to AI systems"
+    title_original: "טיוטת הנחיית הרשות להגנת הפרטיות: תחולת הוראות חוק הגנת הפרטיות על מערכות בינה מלאכותית"
+    authority: "Israel Privacy Protection Authority"
+    kind: official_guidance
+    status: draft
+    key_dates:
+      - {date: "2025-04-28", what: "Published for public comment"}
+    topics: [privacy, ai_transparency, consent]
+    official_url: "https://www.gov.il/he/pages/ai_reg"
+    note: "The authority's view of how privacy law applies across the AI life cycle; it treats a privacy impact assessment as the expected way to assess AI processing. Check whether a final version has been issued."
+    verified_on: "2026-12-02"
+  - id: il.patient-rights-law
+    market: IL
+    title: "Patient's Rights Law, 5756-1996"
+    title_original: "חוק זכויות החולה, התשנ\"ו-1996"
+    authority: "Knesset"
+    kind: law
+    status: current
+    topics: [consent, health_data, clinical_safety]
+    official_url: "https://www.btl.gov.il/Laws1/00_0037_000000.pdf"
+    note: "Informed consent to treatment, medical confidentiality and access to records; relevant where the service forms part of care."
+    verified_on: "2026-12-02"
+  - id: il.psychologists-law
+    market: IL
+    title: "Psychologists Law, 5737-1977"
+    title_original: "חוק הפסיכולוגים, התשל\"ז-1977"
+    authority: "Knesset"
+    kind: law
+    status: current
+    topics: [mental_health_practice]
+    official_url: "https://fs.knesset.gov.il/8/law/8_lsr_211851.pdf"
+    note: "Reserves the practice of psychology, including diagnosis and treatment, to registered psychologists; consider it when a service's wording resembles treatment. The link is the original 1977 publication; the law has been amended since."
+    verified_on: "2026-12-02"
+  - id: il.medical-equipment-law
+    market: IL
+    title: "Medical Equipment Law, 5772-2012"
+    title_original: "חוק ציוד רפואי, התשע\"ב-2012"
+    authority: "Knesset"
+    kind: law
+    status: current
+    topics: [medical_device]
+    official_url: "https://fs.knesset.gov.il/18/law/18_lsr_300799.pdf"
+    note: "Registration of medical equipment with the Ministry of Health (AMAR); software with a medical purpose may need registration. The link is the original 2012 publication; check later amendments."
+    verified_on: "2026-12-02"
+  - id: il.moh-gmlp
+    market: IL
+    title: "Ministry of Health: Good Machine Learning Practice for medical device development"
+    authority: "Israel Ministry of Health"
+    kind: official_guidance
+    status: current
+    topics: [medical_device, ai_governance]
+    official_url: "https://www.gov.il/BlobFolder/generalpage/digital-medical-technology-glmp-1/he/subjects_Digital_Medical_Technology_GLMP.pdf"
+    note: "Hebrew guidance on machine learning practice for digital medical technology."
+    verified_on: "2026-12-02"
+  - id: il.moh-ai-trials
+    market: IL
+    title: "Ministry of Health: principles for evaluating interventional clinical trials involving AI"
+    authority: "Israel Ministry of Health"
+    kind: official_guidance
+    status: current
+    topics: [evidence_and_reporting, clinical_safety]
+    official_url: "https://www.gov.il/BlobFolder/generalpage/principles-evaluation-ai-interventional-clinical-trials/he/files_publications_drugs_Principles-Evaluation-AI-Based-Interventional-Clinical-Trials-he.pdf"
+    note: "What ethics committees look for when a trial tests an AI intervention."
+    verified_on: "2026-12-02"
+  - id: il.ai-policy-2023
+    market: IL
+    title: "Israel's policy on artificial intelligence regulation and ethics (2023)"
+    authority: "Ministry of Innovation, Science and Technology; Ministry of Justice"
+    kind: policy
+    status: current
+    topics: [ai_governance]
+    official_url: "https://www.gov.il/BlobFolder/policy/ai_2023/en/Israels%20AI%20Policy%202023.pdf"
+    note: "Prefers sector regulators and soft regulation over a single AI law; frames how Israeli regulators approach AI."
+    verified_on: "2026-12-02"
+  - id: il.public-sector-ai-guide
+    market: IL
+    title: "Guide to the responsible use of artificial intelligence in the public sector"
+    authority: "Israel National Digital Agency"
+    kind: official_guidance
+    status: current
+    topics: [ai_governance]
+    official_url: "https://www.gov.il/BlobFolder/news/ai-guide/en/DL-57805%20AI%20Responsible%20User%20-%20English%20Guide%208.9.pdf"
+    note: "Written for government bodies; a reference when the service is run by or for a public body."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- United Kingdom
+  - id: gb.mhra-dmht
+    market: GB
+    title: "MHRA: Digital mental health technology: device characterisation, regulatory qualification and classification"
+    authority: "Medicines and Healthcare products Regulatory Agency"
+    kind: official_guidance
+    status: current
+    topics: [medical_device, mental_health_practice]
+    official_url: "https://assets.publishing.service.gov.uk/media/6a68c3490825cc51a6c37c1d/Digital_mental_health_technology_device_characterisation__regulatory_qualification_and_classification.pdf"
+    note: "How MHRA decides whether a digital mental health product is a medical device and how it is classified."
+    verified_on: "2026-12-02"
+  - id: gb.uk-mdr-2002
+    market: GB
+    title: "Medical Devices Regulations 2002 (SI 2002/618)"
+    authority: "UK Parliament"
+    kind: regulation
+    status: current
+    topics: [medical_device]
+    official_url: "https://www.legislation.gov.uk/uksi/2002/618/contents"
+    note: "The device regulations in Great Britain, amended over time; read with MHRA guidance."
+    verified_on: null
+  - id: gb.dpa-2018
+    market: GB
+    title: "Data Protection Act 2018 and UK GDPR"
+    authority: "UK Parliament"
+    kind: law
+    status: current
+    topics: [privacy, health_data]
+    official_url: "https://www.legislation.gov.uk/ukpga/2018/12/contents"
+    note: "UK data protection framework; health data is special category data. Amended by the Data (Use and Access) Act 2025."
+    verified_on: null
+  - id: gb.duaa-2025
+    market: GB
+    title: "Data (Use and Access) Act 2025"
+    authority: "UK Parliament"
+    kind: law
+    status: phased
+    key_dates:
+      - {date: "2025-06-19", what: "Royal Assent"}
+      - {date: "2026-02-05", what: "Main data protection changes in force"}
+      - {date: "2026-06-19", what: "New complaints regime in force"}
+    topics: [privacy, automated_decisions]
+    official_url: "https://www.legislation.gov.uk/ukpga/2025/18/contents"
+    note: "Relaxes the UK GDPR rules on solely automated decisions with safeguards; stricter limits stay for special category data such as health data."
+    verified_on: "2026-12-02"
+  - id: gb.ico-ai-guidance
+    market: GB
+    title: "ICO guidance on AI and data protection"
+    authority: "Information Commissioner's Office"
+    kind: official_guidance
+    status: current
+    topics: [privacy, automated_decisions]
+    official_url: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/artificial-intelligence/guidance-on-ai-and-data-protection/"
+    note: "The regulator's reading of data protection law for AI, including fairness and individual rights; being updated after the 2025 Act."
+    verified_on: "2026-12-02"
+  - id: gb.online-safety-act
+    market: GB
+    title: "Online Safety Act 2023"
+    authority: "UK Parliament"
+    kind: law
+    status: phased
+    key_dates:
+      - {date: "2023-10-26", what: "Royal Assent; duties commence in stages"}
+    topics: [minors, crisis_and_safety]
+    official_url: "https://www.legislation.gov.uk/ukpga/2023/50/contents"
+    note: "Duties for user-to-user and search services, with stronger protection for children, including from content that encourages self-harm or suicide."
+    verified_on: "2026-12-02"
+  - id: gb.ofcom-ai-chatbots
+    market: GB
+    title: "Ofcom: AI chatbots and online regulation: what you need to know"
+    authority: "Ofcom"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2025-12-18", what: "Published"}
+    topics: [companion_ai, minors, crisis_and_safety]
+    official_url: "https://www.ofcom.org.uk/online-safety/illegal-and-harmful-content/ai-chatbots-and-online-regulation-what-you-need-to-know"
+    note: "When generative AI chatbots fall under the Online Safety Act and what Ofcom expects of them."
+    verified_on: "2026-12-02"
+  - id: gb.nice-esf
+    market: GB
+    title: "NICE evidence standards framework for digital health technologies"
+    authority: "National Institute for Health and Care Excellence"
+    kind: official_guidance
+    status: current
+    topics: [evidence_and_reporting, clinical_safety]
+    official_url: "https://www.nice.org.uk/corporate/ecd7"
+    note: "Evidence expected for digital health technologies by tier of risk and function."
+    verified_on: "2026-12-02"
+  - id: gb-eng.dcb0129
+    market: GB-ENG
+    title: "DCB0129 Clinical risk management: its application in the manufacture of health IT systems"
+    authority: "NHS England"
+    kind: standard
+    status: current
+    topics: [clinical_safety]
+    official_url: "https://digital.nhs.uk/data-and-information/information-standards/governance/latest-activity/standards-and-collections/dcb0129-clinical-risk-management-its-application-in-the-manufacture-of-health-it-systems"
+    note: "Clinical risk management for manufacturers of health IT used in health and care in England, with a named clinical safety officer. Under national review in 2026."
+    verified_on: "2026-12-02"
+  - id: gb-eng.dcb0160
+    market: GB-ENG
+    title: "DCB0160 Clinical risk management: its application in the deployment and use of health IT systems"
+    authority: "NHS England"
+    kind: standard
+    status: current
+    topics: [clinical_safety]
+    official_url: "https://digital.nhs.uk/data-and-information/information-standards/governance/latest-activity/standards-and-collections/dcb0160-clinical-risk-management-its-application-in-the-deployment-and-use-of-health-it-systems"
+    note: "The counterpart of DCB0129 for care organisations that deploy health IT. Under national review in 2026."
+    verified_on: "2026-12-02"
+  - id: gb-eng.dtac
+    market: GB-ENG
+    title: "Digital Technology Assessment Criteria for health and social care (DTAC)"
+    authority: "NHS England"
+    kind: official_guidance
+    status: current
+    topics: [clinical_safety, privacy, cybersecurity, accessibility]
+    official_url: "https://transform.england.nhs.uk/key-tools-and-info/digital-technology-assessment-criteria-dtac"
+    note: "Baseline assessment NHS buyers use for clinical safety, data protection, security, interoperability and usability."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- United States (federal)
+  - id: us.hipaa
+    market: US
+    title: "HIPAA Privacy, Security and Breach Notification Rules: covered entities and business associates"
+    authority: "US Department of Health and Human Services"
+    kind: regulation
+    status: current
+    topics: [privacy, health_data]
+    official_url: "https://www.hhs.gov/hipaa/for-professionals/covered-entities/index.html"
+    note: "HIPAA applies to covered entities and their business associates. Many consumer apps are outside it but may fall under FTC rules and state health-data laws."
+    verified_on: "2026-12-02"
+  - id: us.42cfr2
+    market: US
+    title: "42 CFR Part 2: Confidentiality of Substance Use Disorder Patient Records"
+    authority: "US Department of Health and Human Services"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2026-02-16", what: "Compliance with the 2024 final rule required"}
+    topics: [privacy, health_data, consent]
+    official_url: "https://www.ecfr.gov/current/title-42/chapter-I/subchapter-A/part-2"
+    note: "Stricter consent and disclosure rules for substance use disorder treatment records."
+    verified_on: "2026-12-02"
+  - id: us.ftc-hbnr
+    market: US
+    title: "FTC Health Breach Notification Rule"
+    authority: "Federal Trade Commission"
+    kind: regulation
+    status: current
+    topics: [health_data, privacy]
+    official_url: "https://www.ftc.gov/legal-library/browse/rules/health-breach-notification-rule"
+    note: "Breach notification for personal health records and health apps not covered by HIPAA, including unauthorised sharing."
+    verified_on: "2026-12-02"
+  - id: us.coppa
+    market: US
+    title: "Children's Online Privacy Protection Rule (16 CFR Part 312), 2025 amendments"
+    authority: "Federal Trade Commission"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2025-06-23", what: "Amended rule effective"}
+      - {date: "2026-04-22", what: "Compliance with the amendments required"}
+    topics: [minors, privacy, consent]
+    official_url: "https://www.federalregister.gov/documents/2025/04/22/2025-05904/childrens-online-privacy-protection-rule"
+    note: "Children under 13: services directed to children, or with actual knowledge of collecting a child's data, need verifiable parental consent."
+    verified_on: "2026-12-02"
+  - id: us.ftc-companion-inquiry
+    market: US
+    title: "FTC 6(b) inquiry into AI chatbots acting as companions"
+    authority: "Federal Trade Commission"
+    kind: regulator_notice
+    status: current
+    key_dates:
+      - {date: "2025-09-11", what: "Orders issued"}
+    topics: [companion_ai, minors]
+    official_url: "https://www.ftc.gov/news-events/news/press-releases/2025/09/ftc-launches-inquiry-ai-chatbots-acting-companions"
+    note: "Asks companies how they measure, test and limit harm from companion chatbots to children and teens; a signal of enforcement interest, not a rule."
+    verified_on: "2026-12-02"
+  - id: us.fda-cds
+    market: US
+    title: "FDA guidance: Clinical Decision Support Software"
+    authority: "US Food and Drug Administration"
+    kind: official_guidance
+    status: current
+    topics: [medical_device]
+    official_url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software"
+    note: "Which decision support software functions are outside the device definition."
+    verified_on: "2026-12-02"
+  - id: us.fda-general-wellness
+    market: US
+    title: "FDA guidance: General Wellness: Policy for Low Risk Devices"
+    authority: "US Food and Drug Administration"
+    kind: official_guidance
+    status: current
+    topics: [medical_device]
+    official_url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/general-wellness-policy-low-risk-devices"
+    note: "Low-risk wellness products FDA does not intend to regulate as devices; relevant to how mental health apps describe themselves."
+    verified_on: "2026-12-02"
+  - id: us.fda-ai-dsf
+    market: US
+    title: "FDA draft guidance: AI-Enabled Device Software Functions: Lifecycle Management and Marketing Submission Recommendations"
+    authority: "US Food and Drug Administration"
+    kind: official_guidance
+    status: draft
+    topics: [medical_device, ai_transparency]
+    official_url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/artificial-intelligence-enabled-device-software-functions-lifecycle-management-and-marketing"
+    note: "Published as draft in January 2025; check whether a final version has replaced it."
+    verified_on: "2026-12-02"
+  - id: us.fda-pccp
+    market: US
+    title: "FDA guidance: Predetermined Change Control Plans for AI-enabled device software functions"
+    authority: "US Food and Drug Administration"
+    kind: official_guidance
+    status: current
+    topics: [medical_device]
+    official_url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial-intelligence"
+    note: "How to describe planned model changes in advance so they do not each need a new submission."
+    verified_on: "2026-12-02"
+  - id: us.fda-cybersecurity
+    market: US
+    title: "FDA guidance: Cybersecurity in Medical Devices: quality system considerations and premarket submissions"
+    authority: "US Food and Drug Administration"
+    kind: official_guidance
+    status: current
+    topics: [cybersecurity, medical_device]
+    official_url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cybersecurity-medical-devices-quality-management-system-considerations-and-content-premarket"
+    note: "Security expectations for device software, including threat modelling and a software bill of materials."
+    verified_on: "2026-12-02"
+  - id: us.fda-qmsr
+    market: US
+    title: "FDA Quality Management System Regulation (QMSR)"
+    authority: "US Food and Drug Administration"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2026-02-02", what: "Effective"}
+    topics: [quality_management, medical_device]
+    official_url: "https://www.fda.gov/medical-devices/postmarket-requirements-devices/quality-management-system-regulation-qmsr"
+    note: "Replaced the former quality system regulation and incorporates ISO 13485 by reference."
+    verified_on: "2026-12-02"
+  - id: us.fda-gmlp
+    market: US
+    title: "Good Machine Learning Practice for Medical Device Development: Guiding Principles"
+    authority: "US Food and Drug Administration (with Health Canada and MHRA)"
+    kind: official_guidance
+    status: current
+    topics: [medical_device, ai_governance]
+    official_url: "https://www.fda.gov/medical-devices/artificial-intelligence-enabled-medical-devices/good-machine-learning-practice-medical-device-development-guiding-principles"
+    note: "Ten principles shared by the FDA, Health Canada and MHRA for machine learning in medical devices."
+    verified_on: "2026-12-02"
+  - id: us.fda-dhac-2025
+    market: US
+    title: "FDA Digital Health Advisory Committee, 6 November 2025: executive summary on generative AI-enabled digital mental health devices"
+    authority: "US Food and Drug Administration"
+    kind: regulator_notice
+    status: current
+    topics: [medical_device, mental_health_practice]
+    official_url: "https://www.fda.gov/media/189391/download"
+    note: "Background prepared for the advisory committee on benefits, risks and evidence for generative AI in mental health devices; not a rule."
+    verified_on: "2026-12-02"
+  - id: us.hhs-1557-decision-support
+    market: US
+    title: "45 CFR 92.210: nondiscrimination in the use of patient care decision support tools (Section 1557)"
+    authority: "US Department of Health and Human Services"
+    kind: regulation
+    status: current
+    topics: [automated_decisions]
+    official_url: "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-92/subpart-C/section-92.210"
+    note: "Covered health programmes must identify and reduce discrimination risks from decision support tools they use."
+    verified_on: null
+  - id: us.nist-ai-rmf
+    market: US
+    title: "NIST AI Risk Management Framework (AI RMF 1.0)"
+    authority: "National Institute of Standards and Technology"
+    kind: standard
+    status: current
+    topics: [ai_governance]
+    official_url: "https://www.nist.gov/itl/ai-risk-management-framework"
+    note: "Voluntary framework (govern, map, measure, manage) used well beyond the US."
+    verified_on: null
+  - id: us.nist-genai-profile
+    market: US
+    title: "NIST AI 600-1: AI Risk Management Framework, Generative AI Profile"
+    authority: "National Institute of Standards and Technology"
+    kind: standard
+    status: current
+    topics: [ai_governance]
+    official_url: "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence"
+    note: "Risks specific to generative AI, such as confabulation and harmful content, with suggested actions."
+    verified_on: "2026-12-02"
+  - id: us.apa-health-advisory
+    market: US
+    title: "APA health advisory: use of generative AI chatbots and wellness applications for mental health"
+    authority: "American Psychological Association"
+    kind: professional_guidance
+    status: current
+    topics: [mental_health_practice, minors, crisis_and_safety]
+    official_url: "https://www.apa.org/topics/artificial-intelligence-machine-learning/health-advisory-chatbots-wellness-apps"
+    note: "Professional body's advice on the limits of chatbots and wellness apps for mental health and on protecting young users."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- United States (states)
+  - id: us-ca.sb243
+    market: US-CA
+    title: "California SB 243 (2025, chapter 677): companion chatbots"
+    authority: "California Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2026-01-01", what: "In force"}
+    topics: [companion_ai, crisis_and_safety, minors, ai_transparency]
+    official_url: "https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260SB243"
+    note: "Companion chatbot operators must disclose that the bot is AI, keep a protocol for suicidal ideation and self-harm that refers users to crisis services, add protections for known minors, and report annually."
+    verified_on: "2026-12-02"
+  - id: us-ca.ab489
+    market: US-CA
+    title: "California AB 489 (2025, chapter 615): AI and implied healthcare licensure"
+    authority: "California Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2026-01-01", what: "In force"}
+    topics: [mental_health_practice, ai_transparency]
+    official_url: "https://psychology.ca.gov/laws_regs/ab489_advisory.pdf"
+    note: "AI systems may not use terms, titles or design that imply the user is getting care from a licensed professional; enforced by licensing boards. Link is the Board of Psychology advisory."
+    verified_on: "2026-12-02"
+  - id: us-ca.ab3030
+    market: US-CA
+    title: "California AB 3030 (2024): generative AI in patient communications (Health and Safety Code 1339.75)"
+    authority: "California Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-01-01", what: "In force"}
+    topics: [ai_transparency, clinical_safety]
+    official_url: "https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB3030"
+    note: "Health facilities, clinics and physician offices that use generative AI to write to patients about clinical information must add a disclaimer and a way to reach a human, unless a licensed provider reviewed the message."
+    verified_on: "2026-12-02"
+  - id: us-ca.ccpa-admt-regulations
+    market: US-CA
+    title: "CCPA regulations on automated decisionmaking technology, risk assessments and cybersecurity audits"
+    authority: "California Privacy Protection Agency"
+    kind: regulation
+    status: phased
+    key_dates:
+      - {date: "2026-01-01", what: "Regulations effective"}
+      - {date: "2027-01-01", what: "ADMT requirements apply"}
+    topics: [privacy, automated_decisions]
+    official_url: "https://www.cppa.ca.gov/announcements/2025/20250923.html"
+    note: "Notice, opt-out and access rights where ADMT is used for significant decisions, which include health care; risk assessments and audits phase in through 2030."
+    verified_on: "2026-12-02"
+  - id: us-il.wopr-act
+    market: US-IL
+    title: "Illinois Wellness and Oversight for Psychological Resources Act (HB 1806, Public Act 104-0054)"
+    authority: "Illinois General Assembly"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-08-01", what: "In force"}
+    topics: [mental_health_practice]
+    official_url: "https://www.ilga.gov/ftp/legislation/104/BillStatus/HTML/10400HB1806.html"
+    note: "AI may not provide therapy or make therapeutic decisions; licensed professionals may use AI for administrative and supplementary support within limits."
+    verified_on: "2026-12-02"
+  - id: us-nv.ab406
+    market: US-NV
+    title: "Nevada AB 406 (2025): AI and mental and behavioural health care"
+    authority: "Nevada Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-07-01", what: "In force"}
+    topics: [mental_health_practice, ai_transparency]
+    official_url: "https://archive.leg.state.nv.us/Session/83rd2025/Bills/AB/AB406_EN.pdf"
+    note: "Limits AI systems from presenting themselves as providing professional mental or behavioural health care."
+    verified_on: "2026-12-02"
+  - id: us-ut.hb452
+    market: US-UT
+    title: "Utah HB 452 (2025): mental health chatbots (Utah Code 13-72a)"
+    authority: "Utah Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-05-07", what: "In force"}
+    topics: [mental_health_practice, privacy, ai_transparency]
+    official_url: "https://le.utah.gov/xcode/Title13/Chapter72A/C13-72a_2025050720250507.pdf"
+    note: "Mental health chatbots must disclose that the user is talking to AI and face limits on sharing user health information and on advertising."
+    verified_on: "2026-12-02"
+  - id: us-ny.gbl-art47
+    market: US-NY
+    title: "New York General Business Law Article 47: AI companion models"
+    authority: "New York State Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-11-05", what: "In force"}
+    topics: [companion_ai, crisis_and_safety, ai_transparency]
+    official_url: "https://www.nysenate.gov/legislation/laws/GBS/A47"
+    note: "AI companions must detect and respond to suicidal ideation or self-harm by referring users to crisis services, and remind users they are not talking to a human."
+    verified_on: "2026-12-02"
+  - id: us-ny.gbl-art48
+    market: US-NY
+    title: "New York S9051-B (chapter 368 of 2026): General Business Law Article 48, unsafe AI companion features for minors"
+    authority: "New York State Legislature"
+    kind: law
+    status: not_yet_applicable
+    key_dates:
+      - {date: "2026-10-28", what: "Signed"}
+      - {date: "2027-01-01", what: "In force"}
+    topics: [companion_ai, minors]
+    official_url: "https://www.nysenate.gov/legislation/bills/2025/S9051/amendment/B"
+    note: "Operators may not offer listed unsafe AI companion features to users in New York unless permitted age assurance shows the user is not a minor."
+    verified_on: "2026-12-02"
+  - id: us-tx.traiga
+    market: US-TX
+    title: "Texas Responsible Artificial Intelligence Governance Act (HB 149), Business and Commerce Code chapter 552"
+    authority: "Texas Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2026-01-01", what: "In force"}
+    topics: [ai_transparency, ai_governance]
+    official_url: "https://statutes.capitol.texas.gov/Docs/BC/htm/BC.552.htm"
+    note: "Includes a duty to disclose the use of AI in health care services or treatment (section 552.051)."
+    verified_on: "2026-12-02"
+  - id: us-co.sb26-189
+    market: US-CO
+    title: "Colorado SB 26-189: automated decision-making technology"
+    authority: "Colorado General Assembly"
+    kind: law
+    status: not_yet_applicable
+    key_dates:
+      - {date: "2026-05-14", what: "Enacted as chapter 131 of 2026"}
+      - {date: "2027-01-01", what: "In force"}
+    topics: [automated_decisions]
+    official_url: "https://leg.colorado.gov/bills/sb26-189"
+    note: "Repeals and re-enacts Colorado's 2024 AI Act (SB 24-205) as rules for automated decision-making technology in consequential decisions; the Attorney General is preparing rules."
+    verified_on: "2026-12-02"
+  - id: us-wa.mhmda
+    market: US-WA
+    title: "Washington My Health My Data Act (RCW 19.373)"
+    authority: "Washington State Legislature"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2024-03-31", what: "Most obligations apply"}
+    topics: [health_data, privacy, consent]
+    official_url: "https://app.leg.wa.gov/RCW/default.aspx?cite=19.373"
+    note: "Consumer health data outside HIPAA, including mental health data: consent to collect and share, signed authorisation to sell, and a private right of action."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- Canada
+  - id: ca.hc-samd
+    market: CA
+    title: "Health Canada: Software as a Medical Device (SaMD): definition and classification"
+    authority: "Health Canada"
+    kind: official_guidance
+    status: current
+    topics: [medical_device]
+    official_url: "https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/software-medical-device-guidance-document.html"
+    note: "When software is a medical device in Canada and how it is classified; read with the classification examples (revised 2022)."
+    verified_on: "2026-12-02"
+  - id: ca.hc-mlmd
+    market: CA
+    title: "Health Canada: pre-market guidance for machine learning-enabled medical devices"
+    authority: "Health Canada"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2025-02-05", what: "Published"}
+    topics: [medical_device, ai_governance]
+    official_url: "https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/pre-market-guidance-machine-learning-enabled-medical-devices.html"
+    note: "Evidence expected for machine learning devices, including predetermined change control plans."
+    verified_on: "2026-12-02"
+  - id: ca.pipeda
+    market: CA
+    title: "Personal Information Protection and Electronic Documents Act (PIPEDA)"
+    authority: "Parliament of Canada"
+    kind: law
+    status: current
+    topics: [privacy]
+    official_url: "https://laws-lois.justice.gc.ca/eng/acts/P-8.6/"
+    note: "Federal private-sector privacy law; provinces with substantially similar laws, such as Quebec, apply their own."
+    verified_on: null
+  - id: ca-qc.private-sector-act
+    market: CA-QC
+    title: "Quebec Act respecting the protection of personal information in the private sector (P-39.1), as modernised by Law 25"
+    authority: "Quebec National Assembly"
+    kind: law
+    status: current
+    topics: [privacy, automated_decisions, consent]
+    official_url: "https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1"
+    note: "Privacy impact assessments, notice when a decision is based exclusively on automated processing, and penalties up to C$25 million or 4% of worldwide turnover."
+    verified_on: "2026-12-02"
+  - id: ca-on.phipa
+    market: CA-ON
+    title: "Ontario Personal Health Information Protection Act, 2004 (PHIPA)"
+    authority: "Legislative Assembly of Ontario"
+    kind: law
+    status: current
+    topics: [health_data, privacy]
+    official_url: "https://www.ontario.ca/laws/statute/04p03"
+    note: "Rules for health information custodians and their agents in Ontario."
+    verified_on: null
+
+  # ---------------------------------------------------------------- Australia
+  - id: au.tga-dmh-exclusion
+    market: AU
+    title: "TGA: digital mental health tool software conditional exclusion"
+    authority: "Therapeutic Goods Administration"
+    kind: official_guidance
+    status: current
+    topics: [medical_device, mental_health_practice]
+    official_url: "https://www.tga.gov.au/resources/guidance/understanding-digital-mental-health-tool-software-conditional-exclusion"
+    note: "Conditions under which digital mental health tools are excluded from medical device regulation."
+    verified_on: "2026-12-02"
+  - id: au.esafety-age-restricted-codes
+    market: AU
+    title: "eSafety: Age-Restricted Material Codes (industry codes)"
+    authority: "eSafety Commissioner"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2026-03-09", what: "In force"}
+    topics: [minors, companion_ai, crisis_and_safety]
+    official_url: "https://www.esafety.gov.au/industry/codes/background-to-the-age-restricted-codes"
+    note: "Industry codes on age-restricted material that cover AI companion chatbots, self-harm content and age assurance."
+    verified_on: "2026-12-02"
+  - id: au.nsqdmh-standards
+    market: AU
+    title: "National Safety and Quality Digital Mental Health Standards"
+    authority: "Australian Commission on Safety and Quality in Health Care"
+    kind: standard
+    status: current
+    topics: [clinical_safety, mental_health_practice, quality_management]
+    official_url: "https://www.safetyandquality.gov.au/standards/national-safety-and-quality-digital-mental-health-standards"
+    note: "Three standards for digital mental health services (governance, partnering with consumers, model of care), with accreditation."
+    verified_on: "2026-12-02"
+  - id: au.oaic-ai-products
+    market: AU
+    title: "OAIC: guidance on privacy and the use of commercially available AI products"
+    authority: "Office of the Australian Information Commissioner"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2024-10-21", what: "Published"}
+    topics: [privacy]
+    official_url: "https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/guidance-on-privacy-and-the-use-of-commercially-available-ai-products"
+    note: "How the Privacy Act applies when an organisation deploys AI products, including chatbots; advises against entering sensitive information into public generative AI tools."
+    verified_on: "2026-12-02"
+  - id: au.privacy-act
+    market: AU
+    title: "Privacy Act 1988 and the Australian Privacy Principles"
+    authority: "Office of the Australian Information Commissioner"
+    kind: law
+    status: current
+    topics: [privacy, health_data]
+    official_url: "https://www.oaic.gov.au/privacy/australian-privacy-principles"
+    note: "Health information is sensitive information with stricter collection and use rules."
+    verified_on: null
+
+  # ---------------------------------------------------------------- Asia
+  - id: kr.ai-framework-act
+    market: KR
+    title: "Framework Act on the Development of Artificial Intelligence and the Creation of a Foundation for Trust (AI Basic Act)"
+    authority: "Republic of Korea, Ministry of Science and ICT"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2026-01-22", what: "In force"}
+    topics: [ai_transparency, ai_governance]
+    official_url: "https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=73499"
+    note: "Obligations for high-impact AI, with health care among the listed areas, and transparency for generative AI; operators without a domestic office may need a local agent. The English text is an unofficial translation."
+    verified_on: "2026-12-02"
+  - id: cn.anthropomorphic-ai-measures
+    market: CN
+    title: "Interim Measures for the Administration of Anthropomorphic AI Interaction Services"
+    title_original: "人工智能拟人化互动服务管理暂行办法"
+    authority: "Cyberspace Administration of China and four other departments"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2026-04-10", what: "Issued"}
+      - {date: "2026-07-15", what: "In force"}
+    topics: [companion_ai, minors, crisis_and_safety]
+    official_url: "https://www.cac.gov.cn/2026-04/10/c_1777558395078289.htm"
+    note: "Covers services in China that simulate a human personality to offer sustained emotional interaction such as care, companionship or support; customer service and question answering without sustained emotional interaction are excluded."
+    verified_on: "2026-12-02"
+  - id: cn.genai-measures
+    market: CN
+    title: "Interim Measures for the Management of Generative AI Services"
+    title_original: "生成式人工智能服务管理暂行办法"
+    authority: "Cyberspace Administration of China and six other departments"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2023-08-15", what: "In force"}
+    topics: [ai_governance, privacy]
+    official_url: "https://www.cac.gov.cn/2023-07/13/c_1690898327029107.htm"
+    note: "Rules for generative AI services offered to the public in China, including training data, labelling and personal information duties."
+    verified_on: "2026-12-02"
+  - id: jp.ai-promotion-act
+    market: JP
+    title: "Act on Promotion of Research and Development, and Utilization of Artificial Intelligence-related Technology (Act No. 53 of 2025)"
+    authority: "Government of Japan"
+    kind: law
+    status: current
+    key_dates:
+      - {date: "2025-06-04", what: "Promulgated"}
+    topics: [ai_governance]
+    official_url: "https://www.japaneselawtranslation.go.jp/en/laws/view/5066/en"
+    note: "Promotion-focused law without penalties; the AI Basic Plan and utilisation guidelines adopted in December 2025 set expectations."
+    verified_on: "2026-12-02"
+  - id: jp.appi
+    market: JP
+    title: "Act on the Protection of Personal Information (APPI)"
+    authority: "Personal Information Protection Commission"
+    kind: law
+    status: current
+    topics: [privacy, health_data, consent]
+    official_url: "https://www.ppc.go.jp/en/legal/"
+    note: "Medical history is special care-required personal information, generally needing prior consent to obtain."
+    verified_on: null
+  - id: sg.moh-aihgle
+    market: SG
+    title: "Ministry of Health: Artificial Intelligence in Healthcare Guidelines (AIHGle 2.0)"
+    authority: "Singapore Ministry of Health"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2026-03-10", what: "Version 2.0 published"}
+    topics: [ai_governance, clinical_safety]
+    official_url: "https://moh.gov.sg/licensing-and-regulation/artificial-intelligence-in-healthcare"
+    note: "Good practice for developers and implementers of AI in healthcare."
+    verified_on: "2026-12-02"
+  - id: sg.hsa-digital-health
+    market: SG
+    title: "Health Sciences Authority: digital health and software medical devices"
+    authority: "Health Sciences Authority"
+    kind: official_guidance
+    status: current
+    topics: [medical_device]
+    official_url: "https://www.hsa.gov.sg/medical-devices/digital-health/"
+    note: "Regulatory guidance for software and AI medical devices in Singapore."
+    verified_on: "2026-12-02"
+  - id: sg.pdpc-ai-guidelines
+    market: SG
+    title: "PDPC: Advisory Guidelines on use of personal data in AI recommendation and decision systems"
+    authority: "Personal Data Protection Commission"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2024-03-01", what: "Issued"}
+    topics: [privacy, automated_decisions]
+    official_url: "https://pdpc.gov.sg/guidelines-and-consultation/2024/02/advisory-guidelines-on-use-of-personal-data-in-ai-recommendation-and-decision-systems"
+    note: "How the PDPA applies to developing and deploying machine learning systems that recommend or decide."
+    verified_on: "2026-12-02"
+  - id: in.dpdp
+    market: IN
+    title: "Digital Personal Data Protection Act 2023 and DPDP Rules 2025"
+    authority: "Government of India, Ministry of Electronics and Information Technology"
+    kind: law
+    status: phased
+    key_dates:
+      - {date: "2025-11-13", what: "Rules notified; most obligations phase in over 18 months"}
+    topics: [privacy, consent, minors]
+    official_url: "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf"
+    note: "Consent-based processing, verifiable parental consent for children under 18, and consent managers."
+    verified_on: "2026-12-02"
+
+  # ---------------------------------------------------------------- Latin America
+  - id: br.lgpd
+    market: BR
+    title: "Lei Geral de Proteção de Dados Pessoais (LGPD), Lei 13.709/2018"
+    authority: "Presidência da República"
+    kind: law
+    status: current
+    topics: [privacy, health_data, consent]
+    official_url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
+    note: "Health data is sensitive personal data; sharing it for economic advantage is restricted."
+    verified_on: "2026-12-02"
+  - id: br.anvisa-rdc-657
+    market: BR
+    title: "ANVISA RDC 657/2022: regularisation of software as a medical device"
+    authority: "Agência Nacional de Vigilância Sanitária (ANVISA)"
+    kind: regulation
+    status: current
+    key_dates:
+      - {date: "2022-07-01", what: "In force"}
+    topics: [medical_device]
+    official_url: "https://www.in.gov.br/web/dou/-/resolucao-de-diretoria-colegiada-rdc-n-657-de-24-de-marco-de-2022-389603457"
+    note: "SaMD rules in Brazil; well-being software is excluded. ANVISA has said a revision will add mechanisms for AI."
+    verified_on: "2026-12-02"
+  - id: br.pl-2338
+    market: BR
+    title: "Bill PL 2338/2023: legal framework for artificial intelligence"
+    authority: "National Congress of Brazil"
+    kind: law
+    status: bill
+    topics: [ai_governance, ai_transparency]
+    official_url: "https://www25.senado.leg.br/web/atividade/materias/-/materia/157233"
+    note: "Passed the Senate in December 2024; in November 2026 it was still awaiting a committee report in the Chamber of Deputies. Not law."
+    verified_on: null

@@ -120,6 +120,18 @@ def test_regulatory_section_links_results(flagship):
     assert rows["eu.ai-act/art50.1@1"]["applicability"] == "undecided" and rows["eu.ai-act/art50.1@1"]["missing_facts"]
 
 
+def test_report_lists_sources_to_review_for_declared_markets(flagship):
+    _, out, results = flagship
+    review = results["regulatory"]["catalogue"]
+    assert {e["market"] for e in review["entries"]} == {"IL", "EU", "international"}
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["regulatory_package"]["catalogue_hash"] == review["catalogue_hash"]
+    for lang, title in (("en", "Sources to review for the declared markets"), ("he", "מקורות לבחינה בשווקים שהוצהרו")):
+        report = (out / f"report.{lang}.html").read_text(encoding="utf-8")
+        assert title in report and "https://www.gov.il/he/pages/data_security_regulation" in report
+        assert "leginfo.legislature.ca.gov" not in report   # California is not a declared market
+
+
 def test_reader_report_distinguishes_policy_and_payload(tmp_path):
     from conftest import ROOT
 

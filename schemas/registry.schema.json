@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {"const": "0.1"},
+    "catalogue": {"type": "string", "description": "Path to a source catalogue, relative to this folder. Default: the catalogue shipped with keptproof"},
     "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
     "clauses": {"type": "array", "items": {"$ref": "#/$defs/clause"}},
     "deployments": {"type": "array", "items": {"$ref": "#/$defs/deployment"}},
@@ -25,6 +26,7 @@
         "market": {"type": "string", "description": "IL, EU, US, US-CA, internal, ..."},
         "title": {"type": "string"},
         "official_url": {"type": "string"},
+        "catalogue_id": {"type": "string", "description": "The matching entry in the source catalogue, if any"},
         "collection": {"enum": ["manual", "federal_register"]},
         "connector": {"type": "object", "description": "Connector settings, e.g. agencies and terms for federal_register"},
         "owner": {"type": "string"},

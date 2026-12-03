@@ -1,4 +1,4 @@
-"""Command line: keptproof validate | run | compare | verify | reg.
+"""Command line: keptproof validate | run | compare | verify | reg | catalogue.
 
 Exit codes
   0  run: no blocking failure in the checks run (not a release approval); other commands: success
@@ -155,6 +155,41 @@ def cmd_reg(args) -> int:
     return 0
 
 
+def cmd_catalogue(args) -> int:
+    from .regulatory.catalogue import load_catalogue, match_entries, render_markdown
+
+    markets = [m.strip() for arg in args.market for m in arg.split(",") if m.strip()]
+    if args.registry or args.deployment:
+        if not (args.registry and args.deployment):
+            raise ValidationFailed(["--registry and --deployment go together"])
+        from .regulatory import catalogue_review, load_registry
+
+        registry = load_registry(Path(args.registry))
+        if not any(d["id"] == args.deployment for d in registry.data["deployments"]):
+            raise ValidationFailed([f"unknown deployment '{args.deployment}'"])
+        review = catalogue_review(registry, args.deployment)
+        rows = [r for r in review["entries"] if not args.topic or set(args.topic) & set(r["topics"])]
+        cat = registry.catalogue
+    else:
+        cat = load_catalogue(args.file)
+        rows = match_entries(cat, markets or None, args.topic)
+    if args.format == "json":
+        listing = {"catalogue_hash": cat.hash, "reviewed_on": cat.reviewed_on, "entries": rows}
+        print(json.dumps(listing, ensure_ascii=False, indent=2))
+    elif args.format == "markdown":
+        print(render_markdown(cat, rows), end="")
+    else:
+        for r in rows:
+            tracked = f" registry:{r['registry_source']}" if r.get("registry_source") else ""
+            checked = r["verified_on"] or "not yet"
+            print(f"{r['market']:<13} {r['id']:<36} {r['kind']:<20} {r['status']:<18} checked:{checked}{tracked}")
+            print(f"{'':<13} {r['title']}")
+            print(f"{'':<13} {r['official_url']}")
+        print(f"{len(rows)} source(s); catalogue reviewed {cat.reviewed_on}. "
+              "A list of where to look, not a statement of what applies.")
+    return 0
+
+
 def main(argv=None) -> int:
     p = _Parser(prog="keptproof", description="Did the service do what it told the user it did? Bilingual test kit.")
     p.add_argument("--version", action="version", version=f"keptproof {__version__}")
@@ -202,6 +237,16 @@ def main(argv=None) -> int:
     gst.add_argument("--known-on")
     gs.add_parser("tasks")
     g.set_defaults(func=cmd_reg)
+
+    k = sub.add_parser("catalogue", help="list official sources to review for the markets you serve")
+    k.add_argument("--market", action="append", default=[],
+                   help="ISO 3166 code (IL, GB, US, US-CA) or EU; repeat or separate with commas. Omit to list everything")
+    k.add_argument("--topic", action="append", default=[], help="keep sources with this topic, e.g. minors or privacy")
+    k.add_argument("--registry", help="with --deployment: use that deployment's markets and mark what the registry tracks")
+    k.add_argument("--deployment")
+    k.add_argument("--file", help="catalogue file (default: the one shipped with keptproof)")
+    k.add_argument("--format", choices=["text", "json", "markdown"], default="text")
+    k.set_defaults(func=cmd_catalogue)
 
     args = p.parse_args(argv)
     try:

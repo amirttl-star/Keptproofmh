@@ -60,6 +60,7 @@ packages = ["src/keptproof"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "schemas" = "keptproof/schemas"
+"catalogue" = "keptproof/catalogue"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

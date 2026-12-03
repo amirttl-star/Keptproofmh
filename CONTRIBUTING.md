@@ -8,6 +8,10 @@ Thank you for helping. Useful contributions, roughly in order of need:
    contract in [docs/adapters.md](docs/adapters.md).
 3. Corrections to the rules in `src/keptproof/checks/` with a failing test that shows the problem.
 4. Review of the Hebrew wording in reports and scenarios.
+5. Corrections and additions to the [source catalogue](docs/sources.md): an official link, the
+   status and key dates as the source states them, and a short note in your own words. Edit
+   `catalogue/sources.yaml`, set `verified_on` to the day you checked the link, then regenerate the
+   readable list with `keptproof catalogue --format markdown > docs/sources.md`.
 
 ## Ground rules
 
