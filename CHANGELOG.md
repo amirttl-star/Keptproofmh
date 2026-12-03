@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `CITATION.cff` describes both tracks (its title and abstract covered only referrals).
 - Source catalogue, Israel (reviewed 2026-12-03): eight entries added. They are the Privacy Protection
   Authority's guidance on transferring medical information by digital means, its PETs guide for AI
   systems, its statement on appointing a privacy protection officer under Amendment 13, and its
