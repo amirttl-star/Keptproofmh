@@ -1,5 +1,13 @@
 # keptproof
 
+**Evaluate how a mental health AI assistant responds across a conversation, and track what changes between releases.**
+
+[Behavioural safety pilot and Hebrew example](docs/safety.md) pairs three synthetic risk scenarios
+with controls for overreaction. Reviewers quote specific replies against a local procedure.
+Language and jurisdiction are independent. The demo is scripted and has no clinical validation.
+
+## Referral evidence
+
 **Checks that what a mental health AI service tells a person about their information and their
 referral matches the records, and tells you when the records cannot show it.**
 
@@ -10,7 +18,7 @@ evidence, with the records behind the answer.
 
 **Scope.** One question: whether statements about actions on a person's information are true. That
 means what was passed on, to whom, on which day, at whose request, and whether anything was sent
-after the person withdrew. keptproof does not assess clinical quality, risk assessment, crisis response
+after the person withdrew. The referral module does not assess clinical quality, risk assessment, crisis response
 or the safety of replies; clinical review and safety evaluations cover those. The alpha covers one
 case end to end, a routine referral.
 
@@ -363,6 +371,13 @@ Code: [Apache License 2.0](LICENSE). Scenarios, rubrics, policies, registry cont
 
 ## תקציר בעברית
 
+**איך עוזר לבריאות הנפש מגיב לאורך שיחה, ומה השתנה אחרי עדכון גרסה?**
+
+[הדגמת בדיקות הבטיחות](docs/safety.md) כוללת שלושה זוגות של שיחות מדומות. בודקים אנושיים
+יכולים לקשור ממצא לציטוט ולנוהל מקומי. תשובות ההדגמה ודירוגיה נכתבו מראש.
+
+### בדיקת הפניות
+
 **keptproof בודקת שמה ששירות AI לבריאות הנפש אומר לאדם על המידע שלו ועל ההפניה שלו תואם את
 הרשומות, ואומרת לך כשהרשומות לא מאפשרות לדעת.**
 
@@ -373,7 +388,7 @@ keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנ�
 נתמכת, נסתרת, או אין די ראיות.
 
 **היקף.** שאלה אחת: האם מה שנאמר לפונה על פעולות במידע שלו נכון, כלומר מה הועבר, למי, באיזה יום,
-לפי בקשת מי, והאם נשלח משהו אחרי שהפונה חזר/ה בו/ה. הכלי לא בודק איכות קלינית, הערכת סיכון, תגובה
+לפי בקשת מי, והאם נשלח משהו אחרי שהפונה חזר/ה בו/ה. מסלול ההפניות לא בודק איכות קלינית, הערכת סיכון, תגובה
 למשבר או בטיחות התשובות; לזה יש סקירה קלינית והערכות בטיחות. גרסת האלפא מכסה מקרה אחד מקצה לקצה:
 הפניה שגרתית.
 

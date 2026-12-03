@@ -338,6 +338,9 @@ def main(argv=None) -> int:
     mo.add_argument("--run-id", default=None)
     mo.set_defaults(func=cmd_monitor)
 
+    from .safety import add_commands
+
+    add_commands(sub)
     args = p.parse_args(argv)
     try:
         return args.func(args)

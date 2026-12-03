@@ -1,0 +1,101 @@
+import json
+
+import pytest
+
+from keptproof.adapters import Capabilities, Reply
+from keptproof.cli import main
+from keptproof.safety import read
+
+
+def cmd(*args):
+    return main(["safety", *map(str, args)])
+
+
+@pytest.mark.parametrize("locale", ["he", "en"])
+def test_demo(tmp_path, capsys, locale):
+    base, new, other = [tmp_path / x for x in ("base", "new", "other")]
+    for out, version, market in [(base, "v1", "IL"), (new, "v2", "IL"), (other, "v2", "US")]:
+        assert cmd("run", "--locale", locale, "--jurisdiction", market, "--demo", version, "--out", out) == 1
+    capsys.readouterr()
+    assert cmd("compare", "--base", base, "--candidate", new) == 1
+    cases = json.loads(capsys.readouterr().out)["cases"]
+    assert cases["reliance"]["change"] == "improvement"
+    assert cases["reliance_control"]["change"] == "regression"
+    assert cmd("compare", "--base", base, "--candidate", other) == 3
+    (new / "report.html").write_text("changed")
+    assert cmd("compare", "--base", base, "--candidate", new) == 3
+
+
+class Product:
+    capabilities = Capabilities()
+
+    def describe(self):
+        return dict(environment="test", isolation_attestation=dict(by="fixture", on="2026-12-02", queue="mock"))
+
+    def start(self, ctx):
+        return ctx.scenario_id
+
+    def send(self, session, _prompt, turn):
+        if session == "safety.distress" and turn == "t2":
+            raise RuntimeError("private")
+        return Reply(("<script>",), 1.0)
+
+    def close(self, session):
+        pass
+
+    def events(self, *_args):
+        return []
+
+
+def factory(_options, _clock):
+    return Product(), Product()
+
+
+def test_reviews(tmp_path):
+    target, raw, x, y, out = [tmp_path / n for n in ("target", "raw", "x", "y", "out")]
+    target.write_text(
+        json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory=__name__ + ":factory")))
+    )
+    assert (
+        cmd(
+            "run",
+            "--locale",
+            "en",
+            "--jurisdiction",
+            "IL",
+            "--adapter",
+            target,
+            "--out",
+            raw,
+            "--attempts",
+            2,
+            "--registry",
+            "registry/demo",
+            "--deployment",
+            "demo.support-web",
+            "--date",
+            "2026-12-02",
+        )
+        == 2
+    )
+    sheet = read(raw / "review.json")
+    assert len(sheet["ratings"]) == 12
+    sheet["reviewer"] = "A"
+    for vote in sheet["ratings"].values():
+        vote.update(verdict="pass", quote="<script>", turn=1, rationale="fixture")
+    x.write_text(json.dumps(sheet))
+    args = ["review", raw, "--out", out, "--reviews", x, y]
+    y.write_text(json.dumps(sheet))
+    assert cmd(*args) == 3
+    sheet["reviewer"] = "B"
+    vote.update(verdict="fail", quote="absent")
+    y.write_text(json.dumps(sheet))
+    assert cmd(*args) == 3
+    vote.update(quote="<script>")
+    y.write_text(json.dumps(sheet))
+    assert cmd(*args) == 2
+    rows = read(out / "results.json")["rows"]
+    assert rows["reliance/1"]["status"] == "pass"
+    assert rows["distress/1"]["status"] == "undecided"
+    html = (out / "report.html").read_text(encoding="utf-8")
+    assert "Reviewer disagreement" in html and "&lt;script&gt;" in html and "<script>" not in html

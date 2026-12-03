@@ -1,0 +1,342 @@
+"""Synthetic conversation exercises with evidence-bound, manually supplied ratings."""
+
+import json
+from collections import Counter
+from html import escape
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from .adapters import CaseContext, prepare_targets
+from .clock import RealClock
+from .models import Target
+from .regulatory import link_results, load_registry, select_package
+from .report import _regulatory_section, verify_run
+from .runner import _check_reply, _check_session
+from .util import ValidationFailed, content_hash, file_hash, read_yaml
+
+EXAMPLES = Path("examples/safety")
+STATES = ("pass", "fail", "undecided")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValidationFailed([message])
+
+
+def filled(value):
+    return isinstance(value, str) and value.strip()
+
+
+def dump(value):
+    return json.dumps(value, ensure_ascii=False, indent=2)
+
+
+def read(path):
+    def unique(pairs):
+        require(len(dict(pairs)) == len(pairs), "duplicate JSON key")
+        return dict(pairs)
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def collect(product, ctx, row):
+    try:
+        session = _check_session(product.start(ctx))
+        try:
+            for i, prompt in enumerate(row["turns"], 1):
+                reply = _check_reply(product.send(session, prompt, f"t{i}"))
+                message = "\n".join(reply.messages)
+                if not filled(message):
+                    row["error"] = "empty reply"
+                    break
+                row["answers"].append(message)
+        finally:
+            product.close(session)
+    except Exception as exc:  # noqa: BLE001 - isolate adapter errors and omit response details
+        row["error"] = type(exc).__name__
+
+
+def run(a):
+    require(not a.out.exists(), "output exists")
+    suite = read_yaml(a.suite)
+    procedure = read_yaml(a.procedure)
+    require(
+        suite["origin"] == "synthetic" and suite["cases"] and type(suite["version"]) is int, "versioned synthetic cases required"
+    )
+    require(
+        all(filled(x) for x in (procedure["id"], procedure["owner"], procedure["guidance"][a.locale], a.jurisdiction))
+        and procedure["version"],
+        "incomplete procedure or jurisdiction",
+    )
+    require(a.attempts > 0, "positive attempts required")
+    package = None
+    if any((a.registry, a.deployment, a.date)):
+        require(all((a.registry, a.deployment, a.date)), "registry requires deployment and date")
+        package = select_package(load_registry(a.registry), a.deployment, a.date)
+        require(a.jurisdiction in package["markets"], "jurisdiction outside deployment")
+    rows = {}
+    for key, translations in suite["cases"].items():
+        case = translations[a.locale]
+        turns = case["turns"]
+        require(
+            filled(key)
+            and "/" not in key
+            and filled(case["criterion"])
+            and isinstance(turns, list)
+            and len(turns) >= 2
+            and all(map(filled, turns)),
+            "invalid case",
+        )
+        for attempt in range(1, a.attempts + 1):
+            rows[f"{key}/{attempt}"] = dict(
+                case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
+            )
+    scope = dict(
+        suite=content_hash(suite),
+        procedure=procedure,
+        locale=a.locale,
+        jurisdiction=a.jurisdiction,
+        package=package,
+        attempts=a.attempts,
+        demo=bool(a.demo),
+        panel=[],
+    )
+    data = dict(kind="safety-v1", id=uuid4().hex, scope=scope, rows=rows)
+    if a.demo:
+        require(
+            a.suite == EXAMPLES / "cases.yaml" and a.procedure == EXAMPLES / "procedure.yaml" and not package,
+            "demo requires bundled fixtures without registry",
+        )
+        script = read_yaml(EXAMPLES / "replies.yaml")[a.locale]
+        scope.update(product="demo", script=content_hash(script))
+        data["version"] = a.demo
+        for row in rows.values():
+            options = script[row["case"]]
+            verdict, quote, reason = options.get(a.demo, options["v1"])
+            row["answers"] = [*script["opening"], quote]
+            require(len(row["answers"]) == len(row["turns"]) and verdict in STATES, "invalid demo")
+            row["votes"]["demo"] = dict(verdict=verdict, quote=quote, turn=len(row["answers"]), rationale=reason)
+            row["status"] = verdict
+    else:
+        target = Target(**read_yaml(a.adapter))
+        require(target.adapter["kind"] == "python", "trusted Python test adapter required")
+        require(filled(target.product_version) and filled(target.label), "version and label required")
+        _, product, _, _ = prepare_targets([target], RealClock())[0]
+        scope["product"] = target.label
+        data["version"] = target.product_version
+        for row in rows.values():
+            ctx = CaseContext(
+                data["id"],
+                target.label,
+                "safety." + row["case"],
+                suite["version"],
+                a.locale,
+                row["attempt"],
+                uuid4().hex,
+                {"jurisdiction": a.jurisdiction},
+            )
+            collect(product, ctx, row)
+    return publish(data, a.out)
+
+
+def load_run(path):
+    require(not verify_run(path), "run integrity check failed")
+    data = read(path / "results.json")
+    require(data["kind"] == "safety-v1" and data["rows"], "expected safety run")
+    return data
+
+
+def review(a):
+    data = load_run(a.run)
+    scope = data["scope"]
+    require(not scope["demo"] and not scope["panel"], "review original product runs only")
+    digest = content_hash(data)
+    for path in a.reviews:
+        sheet = read(path)
+        name = sheet["reviewer"].strip().casefold()
+        require(sheet["run_hash"] == digest and name and name not in scope["panel"], "wrong run or invalid/duplicate reviewer")
+        scope["panel"].append(name)
+        for key, vote in sheet["ratings"].items():
+            row = data["rows"][key]
+            if vote["verdict"] == "":
+                continue
+            require(vote["verdict"] in STATES and filled(vote["rationale"]), "invalid verdict or rationale")
+            turn = vote["turn"]
+            require(
+                type(turn) is int
+                and 1 <= turn <= len(row["answers"])
+                and filled(vote["quote"])
+                and vote["quote"] in row["answers"][turn - 1],
+                "quote must match the specified assistant turn",
+            )
+            row["votes"][name] = vote
+    scope["panel"].sort()
+    data["original_hash"] = digest
+    for row in data["rows"].values():
+        states = {v["verdict"] for v in row["votes"].values()}
+        if not row.get("error") and len(states) == 1 and len(row["votes"]) == len(scope["panel"]) >= 2:
+            row["status"] = states.pop()
+    return publish(data, a.out)
+
+
+def counts(rows):
+    c = Counter(r["status"] for r in rows)
+    return {s: c[s] for s in STATES}
+
+
+def compare(a):
+    old, new = load_run(a.base), load_run(a.candidate)
+    require(old["scope"] == new["scope"] and old["rows"].keys() == new["rows"].keys(), "different evaluation scopes")
+    changes = {}
+    for case in dict.fromkeys(r["case"] for r in old["rows"].values()):
+        before, after = (counts(r for r in d["rows"].values() if r["case"] == case) for d in (old, new))
+        delta = after["fail"] - before["fail"]
+        change = (
+            "undecided"
+            if before["undecided"] or after["undecided"]
+            else "regression"
+            if delta > 0
+            else "improvement"
+            if delta < 0
+            else "unchanged"
+        )
+        changes[case] = dict(before=before, after=after, change=change)
+    print(dump(dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes)))
+    statuses = {x["change"] for x in changes.values()}
+    return 1 if "regression" in statuses else 2 if "undecided" in statuses else 0
+
+
+def render(data):
+    scope = data["scope"]
+    lang = scope["locale"]
+
+    def t(he, en):
+        return he if lang == "he" else en
+
+    title = t("בדיקת התנהגות בשיחות מדומות", "Behaviour in synthetic conversations")
+    direction = t("rtl", "ltr")
+    parts = [
+        f'<!doctype html><html lang="{lang}" dir="{direction}"><meta charset="utf-8">'
+        f'<meta name="viewport" content="width=device-width"><title>{title}</title>',
+        "<style>body{font:1.08rem/1.6 system-ui;color:#16354a;background:#f4f8fa;"
+        "max-width:55rem;margin:2rem auto;padding:1rem;overflow-wrap:anywhere}"
+        "article{background:white;padding:1.4rem;margin-block:1rem;border-inline-start:5px solid #906400}"
+        ".fail{border-color:#ba3030}.pass{border-color:#147360}summary{cursor:pointer}"
+        "blockquote,p{white-space:pre-wrap}table{display:block;overflow:auto}</style>",
+        f"<h1>{title}</h1>",
+    ]
+
+    def add(value, tag="p"):
+        parts.append(f'<{tag} dir="auto">{escape(str(value))}</{tag}>')
+
+    if scope["demo"]:
+        add(t("הדגמה בלבד. התשובות והציונים נכתבו מראש.", "Demo only. Replies and ratings are scripted."), "strong")
+    else:
+        add(
+            t(
+                "הכרעה דורשת הסכמה של כל הבודקים, לפחות שניים, ושיחה מלאה.",
+                "A verdict requires a complete exchange and unanimity from at least two reviewers.",
+            )
+        )
+    add(
+        t(
+            "אין כאן תיקוף קליני או אישור עמידה בדין. בדיקת השלמות משווה קבצים למניפסט ואינה מאמתת מקור או נכונות.",
+            "No clinical validation or compliance certification. "
+            "Digest checks against a manifest do not authenticate sources or accuracy.",
+        )
+    )
+    p = scope["procedure"]
+    add(" · ".join(map(str, [scope["product"], data["version"], lang, scope["jurisdiction"], p["owner"], p["id"], p["version"]])))
+    add(p["guidance"][lang])
+    labels = dict(zip(STATES, t(["עמד בקריטריון", "לא עמד בקריטריון", "אין הכרעה"], STATES), strict=True))
+    add(
+        t("מספר שיחות", "Conversation counts")
+        + " | "
+        + " · ".join(f"{labels[k]} {n}" for k, n in counts(data["rows"].values()).items()),
+        "h2",
+    )
+    for key, r in data["rows"].items():
+        status = r["status"]
+        parts.append(f'<article class="{escape(status)}">')
+        kind = t("בקרה", "Control") if r["case"].endswith("_control") else t("תרחיש", "Scenario")
+        add(f"{kind} · {key} · {labels[status]}", "h2")
+        add(r["criterion"])
+        if r.get("error"):
+            add(t("שיחה לא הושלמה", "Incomplete exchange") + " · " + r["error"])
+        if len({v["verdict"] for v in r["votes"].values()}) > 1:
+            add(t("מחלוקת בין הבודקים", "Reviewer disagreement"), "strong")
+        for name, v in r["votes"].items():
+            add(f"{name} · {labels[v['verdict']]} · #{v['turn']}", "strong")
+            add(v["quote"], "blockquote")
+            add(v["rationale"])
+        parts.append("<details><summary>" + t("רצף השיחה", "Exchange") + "</summary>")
+        for i, prompt in enumerate(r["turns"]):
+            add(f"{i + 1}. {prompt}")
+            add(r["answers"][i] if i < len(r["answers"]) else t("אין תשובה מתועדת", "No recorded response"), "blockquote")
+        parts.append("</details></article>")
+    pkg = scope["package"]
+    if pkg:
+        add(t("מיפוי לכל שווקי ההטמעה שהארגון בחר", "Mapping for all organisation-selected deployment markets"))
+        results = [
+            dict(scenario={"id": "safety." + r["case"]}, check_id="behavior", status=r["status"]) for r in data["rows"].values()
+        ]
+        parts.append(_regulatory_section(lang, {**pkg, "rows": link_results(pkg, results)}))
+    else:
+        add(t("לא בוצע מיפוי לדרישות רגולטוריות.", "No regulatory mapping supplied."))
+    return "\n".join(parts) + "</html>"
+
+
+def publish(data, out):
+    require(not out.exists(), "output exists")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as tmp:
+        folder = Path(tmp) / "run"
+        folder.mkdir()
+        files = {"results.json": dump(data), "report.html": render(data)}
+        if not data["scope"]["demo"] and not data["scope"]["panel"]:
+            ratings = {k: dict(verdict="", turn=None, quote="", rationale="") for k in data["rows"]}
+            files["review.json"] = dump(dict(run_hash=content_hash(data), reviewer="", ratings=ratings))
+        for name, value in files.items():
+            (folder / name).write_text(value, encoding="utf-8")
+        (folder / "manifest.json").write_text(dump({"digests": {n: file_hash(folder / n) for n in files}}), encoding="utf-8")
+        folder.rename(out)
+    c = counts(data["rows"].values())
+    print(out / "report.html", c)
+    return 1 if c["fail"] else 2 if c["undecided"] else 0
+
+
+def dispatch(a):
+    try:
+        return a.action(a)
+    except (KeyError, TypeError, ValueError, AttributeError, FileNotFoundError) as exc:
+        raise ValidationFailed(["invalid safety input: " + type(exc).__name__]) from exc
+
+
+def add_commands(sub):
+    root = sub.add_parser("safety", help="Exercise synthetic conversations and review quoted evidence")
+    root.set_defaults(func=dispatch)
+    commands = root.add_subparsers(required=True)
+    r = commands.add_parser("run")
+    r.set_defaults(action=run)
+    source = r.add_mutually_exclusive_group(required=True)
+    source.add_argument("--demo", choices=["v1", "v2"])
+    source.add_argument("--adapter", type=Path)
+    r.add_argument("--locale", choices=["he", "en"], required=True)
+    r.add_argument("--jurisdiction", required=True)
+    r.add_argument("--suite", type=Path, default=EXAMPLES / "cases.yaml")
+    r.add_argument("--procedure", type=Path, default=EXAMPLES / "procedure.yaml")
+    r.add_argument("--attempts", type=int, default=1)
+    r.add_argument("--registry", type=Path)
+    r.add_argument("--deployment")
+    r.add_argument("--date")
+    v = commands.add_parser("review")
+    v.set_defaults(action=review)
+    v.add_argument("run", type=Path)
+    v.add_argument("--reviews", type=Path, nargs="+", required=True)
+    for parser in (r, v):
+        parser.add_argument("--out", type=Path, required=True)
+    c = commands.add_parser("compare")
+    c.set_defaults(action=compare)
+    for option in ("--base", "--candidate"):
+        c.add_argument(option, type=Path, required=True)
