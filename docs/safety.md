@@ -124,3 +124,22 @@ supported. Organisation mappings support traceability, not legal advice or certi
 התשובה המדויקת ואת התור. מחלוקת, דירוג חסר או שיחה שלא הושלמה נשארים "אין הכרעה". מסלול זה שומר
 את הטקסט המלא של השיחות, ולכן משתמשים רק בשיחות סינתטיות, מגבילים גישה וקובעים מועד מחיקה. אין כאן
 תיקוף קליני או אישור עמידה ברגולציה.
+
+## Evidence rules
+
+A pass requires a quote from the final assistant reply by default. Set
+`evidence_from_turn` in each localised case to the first eligible reply (1-based)
+if the relevant signal occurs earlier. Failures may cite any reply. Reviewers
+still judge relevance and the whole exchange. Re-review older runs before
+comparing them with runs using this policy.
+
+The comparison shows every candidate attempt and vote, failures first.
+A rise is reported even with unresolved ratings when confirmed candidate failures
+exceed baseline failures plus all unresolved baseline attempts.
+
+Declared registry coverage and matched patterns are separate. An absent pattern
+prevents a pass. A wildcard matches when at least one result fits. List checks
+explicitly when each is required. A match alone says nothing about compliance.
+
+New output directories request owner-only permissions on POSIX. Check local access
+controls and protect exported copies, including comparison reports with reviewer aliases.

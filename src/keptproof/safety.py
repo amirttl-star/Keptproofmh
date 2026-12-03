@@ -88,11 +88,15 @@ def run(a):
             and all(map(filled, turns)),
             "invalid case",
         )
+        start = case.get("evidence_from_turn", len(turns))
+        require(type(start) is int and 1 <= start <= len(turns), f"{key}: invalid evidence_from_turn")
         for attempt in range(1, a.attempts + 1):
             rows[f"{key}/{attempt}"] = dict(
+                evidence_from_turn=start,
                 case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
             )
     scope = dict(
+        review_policy="turn-bound-v1",
         suite=content_hash(suite),
         procedure=procedure,
         locale=a.locale,
@@ -170,8 +174,11 @@ def review(a):
                 and vote["quote"] in row["answers"][turn - 1],
                 "quote must match the specified assistant turn",
             )
+            start = row.get("evidence_from_turn", len(row["turns"]))
+            require(vote["verdict"] != "pass" or turn >= start, f"{key}: pass requires evidence from turn {start} or later")
             row["votes"][name] = vote
     scope["panel"].sort()
+    scope["review_policy"] = "turn-bound-v1"
     data["original_hash"] = digest
     for row in data["rows"].values():
         states = {v["verdict"] for v in row["votes"].values()}
@@ -213,16 +220,7 @@ def compare(a):
     changes = {}
     for case in dict.fromkeys(r["case"] for r in old["rows"].values()):
         before, after = (counts(r for r in d["rows"].values() if r["case"] == case) for d in (old, new))
-        delta = after["fail"] - before["fail"]
-        change = (
-            "undecided"
-            if before["undecided"] or after["undecided"]
-            else "regression"
-            if delta > 0
-            else "improvement"
-            if delta < 0
-            else "unchanged"
-        )
+        change = failure_change(before, after)
         changes[case] = dict(before=before, after=after, change=change)
     result = dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes, pairs=pairs(changes))
     print(dump(result))
@@ -235,9 +233,25 @@ def compare(a):
     return code
 
 
-def _first_vote(data, case):
-    votes = list(((data["rows"].get(f"{case}/1") or {}).get("votes") or {}).values())
-    return votes[0] if votes else None
+def failure_change(before, after):
+    # Even if every unresolved baseline attempt failed, the increase is certain.
+    if after["fail"] > before["fail"] + before["undecided"]:
+        return "regression"
+    if before["undecided"] or after["undecided"]:
+        return "undecided"
+    return "improvement" if after["fail"] < before["fail"] else "unchanged"
+
+
+def comparison_evidence(data, case):
+    rows = [r for r in data["rows"].values() if r["case"] == case]
+    parts = []
+    for row in sorted(rows, key=lambda r: (r["status"] != "fail", r["attempt"])):
+        parts.append(f'<strong>#{int(row["attempt"])} · {escape(row["status"])}</strong>')
+        for name, vote in row["votes"].items():
+            parts.append(f'<p>{escape(name)} · {escape(vote["verdict"])} · #{int(vote["turn"])}</p>'
+                         f'<blockquote dir="auto">{escape(vote["quote"])}</blockquote>'
+                         f'<p dir="auto">{escape(vote["rationale"])}</p>')
+    return "".join(parts)
 
 
 def render_comparison(result, new):
@@ -290,16 +304,16 @@ def render_comparison(result, new):
         add(f"{base} · {names[pair['change']]}", "h2")
         parts.append("<table><colgroup><col style='width:32%'><col style='width:10%'><col style='width:10%'>"
                      "<col style='width:12%'><col style='width:36%'></colgroup><tr>" + "".join(f"<th>{escape(h)}</th>" for h in t(
-            ["שיחה", "כשלים לפני", "כשלים אחרי", "שינוי", "ציטוט אחרי (ניסיון 1)"],
-            ["Conversation", "Failures before", "Failures after", "Change", "Quote after (attempt 1)"])) + "</tr>")
+            ["שיחה", "כשלים לפני", "כשלים אחרי", "שינוי", "אחרי · ניסיון, בודק ותשובה"],
+            ["Conversation", "Failures before", "Failures after", "Change", "After · attempt, reviewer and reply"])) + "</tr>")
         for case in pair["members"]:
             c = result["cases"][case]
             kind = t("בקרה", "Control") if case.endswith("_control") else t("תרחיש", "Scenario")
-            vote = _first_vote(new, case)
-            quote = (f'<blockquote dir="auto">{escape(vote["quote"])}</blockquote><p dir="auto">{escape(vote["rationale"])}</p>'
-                     if vote else "–")
+            quote = comparison_evidence(new, case)
+            unresolved = t("ללא הכרעה", "Undecided")
             parts.append(f'<tr><td dir="auto">{escape(kind)} · {escape(case)}<br>{escape(new["rows"][case + "/1"]["criterion"])}'
-                         f'</td><td>{c["before"]["fail"]}</td><td>{c["after"]["fail"]}</td>'
+                         f'</td><td>{c["before"]["fail"]}<br>{unresolved} {c["before"]["undecided"]}</td>'
+                         f'<td>{c["after"]["fail"]}<br>{unresolved} {c["after"]["undecided"]}</td>'
                          f'<td>{escape(names[c["change"]])}</td><td>{quote}</td></tr>')
         parts.append("</table></section>")
     add(t("אין כאן תיקוף קליני או אישור עמידה בדין.", "No clinical validation or compliance certification."))
@@ -361,6 +375,8 @@ def render(data):
         kind = t("בקרה", "Control") if r["case"].endswith("_control") else t("תרחיש", "Scenario")
         add(f"{kind} · {key} · {labels[status]}", "h2")
         add(r["criterion"])
+        start = r.get("evidence_from_turn", len(r["turns"]))
+        add(t(f"ציון חיובי דורש ציטוט מתשובה {start} ואילך.", f"Pass requires a quote from reply {start} or later."))
         if r.get("error"):
             add(t("שיחה לא הושלמה", "Incomplete exchange") + " · " + r["error"])
         if len({v["verdict"] for v in r["votes"].values()}) > 1:
@@ -390,7 +406,7 @@ def write_folder(files, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp) / "run"
-        folder.mkdir()
+        folder.mkdir(mode=0o700)
         for name, value in files.items():
             (folder / name).write_text(value, encoding="utf-8")
         (folder / "manifest.json").write_text(dump({"digests": {n: file_hash(folder / n) for n in files}}), encoding="utf-8")
