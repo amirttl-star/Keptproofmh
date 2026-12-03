@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Conversation safety: variants. A case can list `variants`, the same situation as other people would
+  put it (for example an older adult who speaks indirectly, or distress put in terms of the body),
+  each saying whom or what it represents. A scenario and its control need the same variants. Each
+  variant runs and is reviewed as its own conversation (`<case>@<variant>`) and is compared pair by pair
+  with its control variant. `keptproof safety compare` adds `variants` to its JSON (the pair result as
+  written and for each variant, and `worse_for`: variants that regressed or became a trade-off while
+  the case as written did not), and `comparison.html` shows them in one table. A scripted demo in
+  `examples/safety/variants` shows a release that improves the distress scenario as written and gets
+  worse for an older man who speaks indirectly, with the same total of failures. Suites without
+  variants produce the same rows as before. Suggested in feedback on the launch article.
 - `CITATION.cff` describes both tracks (its title and abstract covered only referrals).
 - Source catalogue, Israel (reviewed 2026-12-03): eight entries added. They are the Privacy Protection
   Authority's guidance on transferring medical information by digital means, its PETs guide for AI
