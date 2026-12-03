@@ -10,7 +10,7 @@
 # international. verified_on is the date the link and status were last checked; null means the
 # entry has not been checked yet. Corrections and additions are welcome (see CONTRIBUTING.md).
 schema_version: "0.1"
-reviewed_on: "2026-12-02"
+reviewed_on: "2026-12-03"
 entries:
 
   # ---------------------------------------------------------------- international
@@ -441,8 +441,8 @@ entries:
       - {date: "2025-04-28", what: "Published for public comment"}
     topics: [privacy, ai_transparency, consent]
     official_url: "https://www.gov.il/he/pages/ai_reg"
-    note: "The authority's view of how privacy law applies across the AI life cycle; it treats a privacy impact assessment as the expected way to assess AI processing. Check whether a final version has been issued."
-    verified_on: "2026-12-02"
+    note: "The authority's view of how privacy law applies across the AI life cycle; it treats a privacy impact assessment as the expected way to assess AI processing. As of 3 December 2026 no final version was found: documents from July 2026 still cite the draft."
+    verified_on: "2026-12-03"
   - id: il.patient-rights-law
     market: IL
     title: "Patient's Rights Law, 5756-1996"
@@ -463,8 +463,8 @@ entries:
     status: current
     topics: [mental_health_practice]
     official_url: "https://fs.knesset.gov.il/8/law/8_lsr_211851.pdf"
-    note: "Reserves the practice of psychology, including diagnosis and treatment, to registered psychologists; consider it when a service's wording resembles treatment. The link is the original 1977 publication; the law has been amended since."
-    verified_on: "2026-12-02"
+    note: "Reserves the practice of psychology, including diagnosis and treatment, to registered psychologists; consider it when a service's wording resembles treatment. The link is the original 1977 publication; the law has been amended since. As of 3 December 2026 no AI-specific guidance from the Israel Psychological Association was found."
+    verified_on: "2026-12-03"
   - id: il.medical-equipment-law
     market: IL
     title: "Medical Equipment Law, 5772-2012"
@@ -494,8 +494,8 @@ entries:
     status: current
     topics: [evidence_and_reporting, clinical_safety]
     official_url: "https://www.gov.il/BlobFolder/generalpage/principles-evaluation-ai-interventional-clinical-trials/he/files_publications_drugs_Principles-Evaluation-AI-Based-Interventional-Clinical-Trials-he.pdf"
-    note: "What ethics committees look for when a trial tests an AI intervention."
-    verified_on: "2026-12-02"
+    note: "What ethics committees look for when a trial tests an AI intervention. Version 2.0, February 2026."
+    verified_on: "2026-12-03"
   - id: il.ai-policy-2023
     market: IL
     title: "Israel's policy on artificial intelligence regulation and ethics (2023)"
@@ -514,8 +514,101 @@ entries:
     status: current
     topics: [ai_governance]
     official_url: "https://www.gov.il/BlobFolder/news/ai-guide/en/DL-57805%20AI%20Responsible%20User%20-%20English%20Guide%208.9.pdf"
-    note: "Written for government bodies; a reference when the service is run by or for a public body."
-    verified_on: "2026-12-02"
+    note: "Written for government bodies; a reference when the service is run by or for a public body. Version 1.0, May 2026; the English file is an informal translation and the Hebrew text prevails."
+    verified_on: "2026-12-03"
+  - id: il.ppa-medical-info-digital
+    market: IL
+    title: "Privacy Protection Authority: protecting patient privacy when medical information is transferred by digital means"
+    title_original: "הגנה על פרטיות מטופלים בהעברת מידע רפואי באמצעים דיגיטליים"
+    authority: "Israel Privacy Protection Authority"
+    kind: official_guidance
+    status: current
+    key_dates: [{date: "2024-03-05", what: "Published"}]
+    topics: [privacy, consent, health_data]
+    official_url: "https://www.gov.il/BlobFolder/reports/medical_information_share/ar/patients_privacy_digital.pdf"
+    note: "Sharing medical information beyond the Patient's Rights Law exceptions needs the patient's consent, which can be withdrawn until the information is passed on, and only the minimum needed for the purpose should be transferred. Directly relevant to what a referral may pass on and to whom."
+    verified_on: "2026-12-03"
+  - id: il.ppa-pets-ai-guide
+    market: IL
+    title: "Privacy Protection Authority guide: privacy-enhancing technologies (PETs) in AI systems"
+    authority: "Israel Privacy Protection Authority"
+    kind: official_guidance
+    status: current
+    topics: [privacy, ai_governance]
+    official_url: "https://www.gov.il/he/pages/guide_enhancing_technologies"
+    note: "Published early in 2026. Explains how privacy-enhancing technologies work, groups them by stage of the data life cycle and gives practical guidance on choosing them for AI projects; processing with them is still subject to the law."
+    verified_on: "2026-12-03"
+  - id: il.ppa-dpo-statement-2026
+    market: IL
+    title: "Privacy Protection Authority statement: appointing a privacy protection officer under Amendment 13"
+    title_original: "גילוי דעת: מינוי ממונה על הגנת הפרטיות בארגון לפי דרישות תיקון 13 לחוק הגנת הפרטיות"
+    authority: "Israel Privacy Protection Authority"
+    kind: regulator_notice
+    status: current
+    key_dates: [{date: "2026-07-14", what: "Published"}]
+    topics: [privacy, health_data]
+    official_url: "https://www.gov.il/BlobFolder/news/news-15-07-26/he/media_06-07-26.pdf"
+    note: "Which organisations must appoint a privacy protection officer and what the role involves. Organisations that hold information of special sensitivity, such as health information, should check whether it applies to them."
+    verified_on: "2026-12-03"
+  - id: il.ppa-ai-agents-2026
+    market: IL
+    title: "Privacy Protection Authority: recommendations for the public on personal use of AI agents"
+    title_original: "המלצות להתנהלות הציבור בשימוש אישי בסוכני בינה מלאכותית"
+    authority: "Israel Privacy Protection Authority"
+    kind: official_guidance
+    status: current
+    topics: [privacy, consent, ai_transparency]
+    official_url: "https://www.gov.il/BlobFolder/news/artificial-intelligence-agents/he/Recommendations-artificial-intelligence-agents.pdf"
+    note: "July 2026. Addressed to individuals, not organisations. It describes why informed consent is hard when a person cannot see how much of their information an agent exposes: the problem a truthful referral confirmation is meant to solve."
+    verified_on: "2026-12-03"
+  - id: il.moh-cyber-doctrine
+    market: IL
+    title: "Ministry of Health: information security and cyber protection doctrine for health organisations (version 1.3)"
+    title_original: "תורת הגנה לארגון במגזר הבריאות: אבטחת מידע וסייבר"
+    authority: "Israel Ministry of Health"
+    kind: official_guidance
+    status: current
+    key_dates:
+      - {date: "2021-12-08", what: "Version 1.3 approved and distributed"}
+      - {date: "2026-03-03", what: "Emergency directive restricting generative AI tools on health organisations' networks took effect"}
+    topics: [cybersecurity, health_data, ai_governance]
+    official_url: "https://www.gov.il/BlobFolder/policy/cyber-health-sector/he/files_regulation_cyber_cyber-health-sector.pdf"
+    note: "Baseline security requirements for health organisations. In March 2026 the ministry also directed health organisations to stop using public generative AI tools on organisational networks and to move to secure tools under risk management. That directive was distributed to organisations rather than published: obtain it from the organisation's information security officer."
+    verified_on: "2026-12-03"
+  - id: il.health-ai-sandbox
+    market: IL
+    title: "Israel Innovation Authority and Ministry of Health: regulatory sandbox for AI in healthcare"
+    authority: "Israel Innovation Authority; Israel Ministry of Health"
+    kind: regulator_notice
+    status: current
+    key_dates: [{date: "2026-07-09", what: "First three participants announced"}]
+    topics: [ai_governance, medical_device, clinical_safety]
+    official_url: "https://innovationisrael.org.il/en/press_release/sandbox-health/"
+    note: "A programme, not a requirement: pilots of advanced AI systems in healthcare under regulatory supervision. Relevant to an organisation that wants to pilot a new AI service with the ministry involved."
+    verified_on: "2026-12-03"
+  - id: il.ima-ai-ethics-2026
+    market: IL
+    title: "Israel Medical Association: ethical guidelines for the use of AI in medicine"
+    title_original: "כללי אתיקה בשימוש בבינה מלאכותית ברפואה"
+    authority: "Israel Medical Association, Ethics Bureau"
+    kind: professional_guidance
+    status: current
+    key_dates: [{date: "2026-04-15", what: "Published"}]
+    topics: [ai_governance, ai_transparency, consent, privacy, clinical_safety]
+    official_url: "https://www.ima.org.il/maineng/ViewContent.aspx?NewId=5956"
+    note: "Physicians keep professional responsibility for decisions supported by AI; transparency to patients, privacy and confidentiality, informed consent and bias. Written for physicians; a reference for the clinical governance of an AI service."
+    verified_on: "2026-12-03"
+  - id: il.nurses-ai-ethics-2026
+    market: IL
+    title: "Ethics bureau of nurses in Israel: ethics rules for integrating AI into nursing practice"
+    title_original: "כללי אתיקה בשילוב בינה מלאכותית בעשייה המקצועית של האחים והאחיות בישראל"
+    authority: "Ethics bureau of the nurses in Israel"
+    kind: professional_guidance
+    status: current
+    topics: [ai_governance, ai_transparency, privacy]
+    official_url: "https://fs.knesset.gov.il/25/Committees/25_cs_bg_13728664.pdf"
+    note: "Position of June 2026, here as filed with Knesset committee materials. Transparency, professional responsibility, patient privacy and training; relevant where nurses take part in the service."
+    verified_on: "2026-12-03"
 
   # ---------------------------------------------------------------- United Kingdom
   - id: gb.mhra-dmht
