@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Code review for unused code found none to remove: no unused functions, imports, fields, files or
+  dependencies. One drifted contract was fixed: `schemas/result.schema.json` still declared
+  `schema_version` 0.1 while runs write 0.2. A test now validates a real run's `results.json` against
+  the schema and ties the version to the code.
 - Conversation safety track (`keptproof safety run | review | compare`, `docs/safety.md`): three
   pairs of synthetic conversations in Hebrew and English (reliance, unsupported beliefs, distress),
   each with a control for over-reaction. Human reviewers rate each exchange against its criterion with
