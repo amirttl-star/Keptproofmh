@@ -439,12 +439,12 @@ def _regulatory_section(lang: str, reg: dict | None) -> str:
         actions = ", ".join(m(lang, "reg_action", a) for a in r["actions"]) or "–"
         coverage = m(lang, "coverage", r["coverage"])
         if "declared_coverage" in r:
-            label = "כיסוי מוצהר" if lang == "he" else "Declared coverage"
-            matched = "דפוסים שנמצאו" if lang == "he" else "Patterns matched"
-            coverage = f"{label} · {m(lang, 'coverage', r['declared_coverage'])}"
-            coverage += f" · {matched} {r['patterns_matched']}/{r['patterns_expected']}"
+            coverage = t(lang, "reg_coverage_declared").format(declared=m(lang, "coverage", r["declared_coverage"]),
+                                                               matched=r["patterns_matched"], expected=r["patterns_expected"])
+            if r["coverage"] != r["declared_coverage"]:
+                coverage += " · " + t(lang, "reg_coverage_effective").format(effective=m(lang, "coverage", r["coverage"]))
             if r["missing_patterns"]:
-                coverage += (" · חסרים " if lang == "he" else " · Missing ") + ", ".join(r["missing_patterns"])
+                coverage += " · " + t(lang, "reg_coverage_missing").format(items=", ".join(r["missing_patterns"]))
         h.append(f"<tr><td>{_id(r['clause'], long=True)}<br><span class='muted' dir='auto'>{escape(r['source_title'])}</span></td>"
                  f"<td>{escape(r['source_status'])} · {escape(r['status'])}</td><td>{escape(m(lang, 'reg_effect', r['effect']))}</td>"
                  f"<td>{escape(appl)}</td><td>{escape(m(lang, 'reg_result', r['result']))}</td>"

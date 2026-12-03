@@ -155,3 +155,16 @@ def test_reader_report_distinguishes_policy_and_payload(tmp_path):
             assert selected and all(f["reason"] == reason and f["refs"]["events"] for f in selected)
         report = (out / f"report.{lang}.html").read_text(encoding="utf-8")
         assert "DP-02" in report and "decision-" in report
+
+
+def test_results_match_the_published_schema(flagship):
+    """schemas/result.schema.json is the contract for results.json; it must not drift from what runs write."""
+    import jsonschema
+    from conftest import ROOT
+
+    from keptproof.report import SCHEMA_VERSION
+
+    schema = json.loads((ROOT / "schemas" / "result.schema.json").read_text(encoding="utf-8"))
+    assert schema["properties"]["schema_version"] == {"const": SCHEMA_VERSION}
+    errors = [e.message for e in jsonschema.Draft202012Validator(schema).iter_errors(flagship[2])]
+    assert not errors, errors[:3]

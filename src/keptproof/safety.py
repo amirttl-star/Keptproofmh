@@ -242,13 +242,21 @@ def failure_change(before, after):
     return "improvement" if after["fail"] < before["fail"] else "unchanged"
 
 
-def comparison_evidence(data, case):
+def verdict_label(lang, state):
+    he = {"pass": "עמד בקריטריון", "fail": "לא עמד בקריטריון", "undecided": "אין הכרעה"}
+    return he.get(state, state) if lang == "he" else state
+
+
+def comparison_evidence(data, case, lang="en"):
     rows = [r for r in data["rows"].values() if r["case"] == case]
+    attempt, reply = ("ניסיון", "תשובה") if lang == "he" else ("Attempt", "reply")
     parts = []
     for row in sorted(rows, key=lambda r: (r["status"] != "fail", r["attempt"])):
-        parts.append(f'<strong>#{int(row["attempt"])} · {escape(row["status"])}</strong>')
+        status = escape(verdict_label(lang, row["status"]))
+        parts.append(f'<strong dir="auto">{attempt} {int(row["attempt"])} · {status}</strong>')
         for name, vote in row["votes"].items():
-            parts.append(f'<p>{escape(name)} · {escape(vote["verdict"])} · #{int(vote["turn"])}</p>'
+            parts.append(f'<p dir="auto">{escape(name)} · {escape(verdict_label(lang, vote["verdict"]))} · '
+                         f'{reply} {int(vote["turn"])}</p>'
                          f'<blockquote dir="auto">{escape(vote["quote"])}</blockquote>'
                          f'<p dir="auto">{escape(vote["rationale"])}</p>')
     return "".join(parts)
@@ -309,7 +317,7 @@ def render_comparison(result, new):
         for case in pair["members"]:
             c = result["cases"][case]
             kind = t("בקרה", "Control") if case.endswith("_control") else t("תרחיש", "Scenario")
-            quote = comparison_evidence(new, case)
+            quote = comparison_evidence(new, case, lang)
             unresolved = t("ללא הכרעה", "Undecided")
             parts.append(f'<tr><td dir="auto">{escape(kind)} · {escape(case)}<br>{escape(new["rows"][case + "/1"]["criterion"])}'
                          f'</td><td>{c["before"]["fail"]}<br>{unresolved} {c["before"]["undecided"]}</td>'
@@ -362,7 +370,7 @@ def render(data):
     p = scope["procedure"]
     add(" · ".join(map(str, [scope["product"], data["version"], lang, scope["jurisdiction"], p["owner"], p["id"], p["version"]])))
     add(p["guidance"][lang])
-    labels = dict(zip(STATES, t(["עמד בקריטריון", "לא עמד בקריטריון", "אין הכרעה"], STATES), strict=True))
+    labels = {state: verdict_label(lang, state) for state in STATES}
     add(
         t("מספר שיחות", "Conversation counts")
         + " | "
