@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Conversation safety as a second track, positioned against benchmarks.** Harmful-reply evaluation
+  is a crowded field: open benchmarks with large clinician panels and automated graders now exist.
+  keptproof does not compete on coverage or scale. It is a release check for the organisation's own
+  configured product against its own procedure. Every risk scenario has a control, because a release
+  that stops missing risk by over-reacting is not an improvement. Releases are compared by pair, so
+  such a trade-off is visible even when the total is unchanged. Verdicts need unanimous human
+  reviewers (at least two) citing exact quotes, which trades scale for evidence a review board can
+  check. The referral evidence track stays separate and keeps its own rules.
 - **Monitoring on real records, narrowly.** The specification excluded live monitoring. A critical
   review of the value proposition found that deploying organisations, the likely buyers, ask for
   evidence after go-live, not only before, and that a pre-release check alone is a weak reason to

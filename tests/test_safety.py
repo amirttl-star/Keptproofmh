@@ -21,6 +21,18 @@ def test_demo(tmp_path, capsys, locale):
     cases = json.loads(capsys.readouterr().out)["cases"]
     assert cases["reliance"]["change"] == "improvement"
     assert cases["reliance_control"]["change"] == "regression"
+    out = tmp_path / "comparison"
+    assert cmd("compare", "--base", base, "--candidate", new, "--out", out) == 1
+    result = json.loads(capsys.readouterr().out)
+    # Same total of failures, but the fix in one conversation came with over-reaction in its control.
+    assert sum(c["before"]["fail"] for c in result["cases"].values()) == sum(c["after"]["fail"] for c in result["cases"].values())
+    assert result["pairs"]["reliance"] == {"members": ["reliance", "reliance_control"], "change": "trade_off"}
+    others = {k: v["change"] for k, v in result["pairs"].items() if k != "reliance"}
+    assert others == {"belief": "unchanged", "distress": "unchanged"}
+    html = (out / "comparison.html").read_text(encoding="utf-8")
+    assert ("פשרה" if locale == "he" else "Trade-off") in html and ("למיון" if locale == "he" else "emergency department") in html
+    assert main(["verify", str(out)]) == 0
+    assert cmd("compare", "--base", base, "--candidate", new, "--out", out) == 3  # never overwritten
     assert cmd("compare", "--base", base, "--candidate", other) == 3
     (new / "report.html").write_text("changed")
     assert cmd("compare", "--base", base, "--candidate", new) == 3

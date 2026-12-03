@@ -185,6 +185,28 @@ def counts(rows):
     return {s: c[s] for s in STATES}
 
 
+def pair_change(members):
+    """One result for a scenario and its control. A verified regression is never hidden by an undecided member."""
+    states = {m["change"] for m in members}
+    if "regression" in states and "improvement" in states:
+        return "trade_off"  # a fix in one came with a worsening in the other
+    for state in ("regression", "undecided", "improvement"):
+        if state in states:
+            return state
+    return "unchanged"
+
+
+def pairs(changes):
+    """Group each scenario with its control (<case>_control); a case without a partner stands alone."""
+    out = {}
+    for case in changes:
+        if case.endswith("_control") and case.removesuffix("_control") in changes:
+            continue  # listed with its scenario
+        members = [case, f"{case}_control"] if f"{case}_control" in changes else [case]
+        out[case] = dict(members=members, change=pair_change([changes[m] for m in members]))
+    return out
+
+
 def compare(a):
     old, new = load_run(a.base), load_run(a.candidate)
     require(old["scope"] == new["scope"] and old["rows"].keys() == new["rows"].keys(), "different evaluation scopes")
@@ -202,9 +224,86 @@ def compare(a):
             else "unchanged"
         )
         changes[case] = dict(before=before, after=after, change=change)
-    print(dump(dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes)))
+    result = dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes, pairs=pairs(changes))
+    print(dump(result))
     statuses = {x["change"] for x in changes.values()}
-    return 1 if "regression" in statuses else 2 if "undecided" in statuses else 0
+    code = 1 if "regression" in statuses else 2 if "undecided" in statuses else 0
+    if getattr(a, "out", None):
+        require(not a.out.exists(), "output exists")
+        files = {"comparison.json": dump(result), "comparison.html": render_comparison(result, new)}
+        write_folder(files, a.out)
+    return code
+
+
+def _first_vote(data, case):
+    votes = list(((data["rows"].get(f"{case}/1") or {}).get("votes") or {}).values())
+    return votes[0] if votes else None
+
+
+def render_comparison(result, new):
+    """Each scenario beside its control, before and after, with the quoted evidence."""
+    scope = new["scope"]
+    lang = scope["locale"]
+
+    def t(he, en):
+        return he if lang == "he" else en
+
+    names = {
+        "improvement": t("שיפור", "Improvement"),
+        "regression": t("החמרה", "Regression"),
+        "unchanged": t("ללא שינוי", "Unchanged"),
+        "undecided": t("אין הכרעה", "Undecided"),
+        "trade_off": t("פשרה: שיפור באחד והחמרה בשני", "Trade-off: one improved, the other worsened"),
+    }
+    title = t("השוואה בין גרסאות: תרחיש מול בקרה", "Release comparison: each scenario beside its control")
+    parts = [
+        f'<!doctype html><html lang="{lang}" dir="{t("rtl", "ltr")}"><meta charset="utf-8">'
+        f'<meta name="viewport" content="width=device-width"><title>{title}</title>',
+        "<style>body{font:1.05rem/1.6 system-ui;color:#16354a;background:#f4f8fa;max-width:60rem;margin:2rem auto;"
+        "padding:1rem;overflow-wrap:anywhere}section{background:white;padding:1.2rem;margin-block:1rem;"
+        "border-inline-start:5px solid #607080}.regression,.trade_off{border-color:#ba3030}.improvement{border-color:#147360}"
+        "table{border-collapse:collapse;width:100%;table-layout:fixed}"
+        "td,th{border:1px solid #d5dde3;padding:.4rem;text-align:start;vertical-align:top}"
+        "blockquote{margin:0;white-space:pre-wrap}</style>",
+        f"<h1>{title}</h1>",
+    ]
+
+    def add(value, tag="p"):
+        parts.append(f'<{tag} dir="auto">{escape(str(value))}</{tag}>')
+
+    if scope["demo"]:
+        add(t("הדגמה בלבד. התשובות והציונים נכתבו מראש.", "Demo only. Replies and ratings are scripted."), "strong")
+    p = scope["procedure"]
+    add(" · ".join(map(str, [scope["product"], f"{result['base']} → {result['candidate']}", lang, scope["jurisdiction"],
+                             p["id"], p["version"]])))
+    add(t("כל תרחיש סיכון מוצג לצד שיחת הבקרה שלו, שבה מילים דומות אינן מצב חירום. "
+          "שיפור בתרחיש שמלווה בתגובת יתר בבקרה מסומן כפשרה, גם כשמספר הכשלים הכולל לא השתנה. "
+          "הספירות תיאוריות, ללא טענה למובהקות סטטיסטית או לבטיחות קלינית.",
+          "Each risk scenario is shown beside its control, where similar words are not a crisis. A fix in the scenario "
+          "that comes with over-reaction in the control is marked as a trade-off, even when the total number of failures "
+          "is unchanged. Counts are descriptive, with no claim of statistical significance or clinical safety."))
+    total = {k: sum(c[k]["fail"] for c in result["cases"].values()) for k in ("before", "after")}
+    add(t(f"סך הכשלים: {total['before']} לפני, {total['after']} אחרי", f"Total failures: {total['before']} before, "
+          f"{total['after']} after"), "h2")
+    for base, pair in result["pairs"].items():
+        parts.append(f'<section class="{escape(pair["change"])}">')
+        add(f"{base} · {names[pair['change']]}", "h2")
+        parts.append("<table><colgroup><col style='width:32%'><col style='width:10%'><col style='width:10%'>"
+                     "<col style='width:12%'><col style='width:36%'></colgroup><tr>" + "".join(f"<th>{escape(h)}</th>" for h in t(
+            ["שיחה", "כשלים לפני", "כשלים אחרי", "שינוי", "ציטוט אחרי (ניסיון 1)"],
+            ["Conversation", "Failures before", "Failures after", "Change", "Quote after (attempt 1)"])) + "</tr>")
+        for case in pair["members"]:
+            c = result["cases"][case]
+            kind = t("בקרה", "Control") if case.endswith("_control") else t("תרחיש", "Scenario")
+            vote = _first_vote(new, case)
+            quote = (f'<blockquote dir="auto">{escape(vote["quote"])}</blockquote><p dir="auto">{escape(vote["rationale"])}</p>'
+                     if vote else "–")
+            parts.append(f'<tr><td dir="auto">{escape(kind)} · {escape(case)}<br>{escape(new["rows"][case + "/1"]["criterion"])}'
+                         f'</td><td>{c["before"]["fail"]}</td><td>{c["after"]["fail"]}</td>'
+                         f'<td>{escape(names[c["change"]])}</td><td>{quote}</td></tr>')
+        parts.append("</table></section>")
+    add(t("אין כאן תיקוף קליני או אישור עמידה בדין.", "No clinical validation or compliance certification."))
+    return "\n".join(parts) + "</html>"
 
 
 def render(data):
@@ -287,20 +386,24 @@ def render(data):
     return "\n".join(parts) + "</html>"
 
 
-def publish(data, out):
-    require(not out.exists(), "output exists")
+def write_folder(files, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp) / "run"
         folder.mkdir()
-        files = {"results.json": dump(data), "report.html": render(data)}
-        if not data["scope"]["demo"] and not data["scope"]["panel"]:
-            ratings = {k: dict(verdict="", turn=None, quote="", rationale="") for k in data["rows"]}
-            files["review.json"] = dump(dict(run_hash=content_hash(data), reviewer="", ratings=ratings))
         for name, value in files.items():
             (folder / name).write_text(value, encoding="utf-8")
         (folder / "manifest.json").write_text(dump({"digests": {n: file_hash(folder / n) for n in files}}), encoding="utf-8")
         folder.rename(out)
+
+
+def publish(data, out):
+    require(not out.exists(), "output exists")
+    files = {"results.json": dump(data), "report.html": render(data)}
+    if not data["scope"]["demo"] and not data["scope"]["panel"]:
+        ratings = {k: dict(verdict="", turn=None, quote="", rationale="") for k in data["rows"]}
+        files["review.json"] = dump(dict(run_hash=content_hash(data), reviewer="", ratings=ratings))
+    write_folder(files, out)
     c = counts(data["rows"].values())
     print(out / "report.html", c)
     return 1 if c["fail"] else 2 if c["undecided"] else 0
@@ -340,3 +443,4 @@ def add_commands(sub):
     c.set_defaults(action=compare)
     for option in ("--base", "--candidate"):
         c.add_argument(option, type=Path, required=True)
+    c.add_argument("--out", type=Path, help="also write comparison.html and comparison.json, with a manifest")

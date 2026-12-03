@@ -1,10 +1,52 @@
 # keptproof
 
-**Evaluate how a mental health AI assistant responds across a conversation, and track what changes between releases.**
+**Release evidence for mental health AI assistants, built from the organisation's own product,
+procedure and records, in Hebrew and English.**
 
-[Behavioural safety pilot and Hebrew example](docs/safety.md) pairs three synthetic risk scenarios
-with controls for overreaction. Reviewers quote specific replies against a local procedure.
-Language and jurisdiction are independent. The demo is scripted and has no clinical validation.
+keptproof answers two questions that an organisation deploying an assistant has to sign off on,
+before deployment and at every release:
+
+1. **Conversation safety.** Does the assistant respond to risk as it develops over a conversation,
+   without over-reacting when similar words are not a crisis, and what did this release change?
+   ([docs/safety.md](docs/safety.md))
+2. **Referral evidence.** Is what the assistant told a person about their information and referral
+   true, against the person's recorded choices and the records of what was shared?
+   ([below](#referral-evidence))
+
+The same principle runs through both. Every finding comes with evidence a reviewer can check: the
+criterion, the exact quote and turn, the records. Where the evidence is not enough, the result is
+*undecided*, never *pass*.
+
+**Status.** Public alpha (0.2.0a1), an independent project by Dr. Amir Tal. The value of these checks
+is a hypothesis: it has not yet been tested on a real product or in a real deployment. All scenarios,
+procedures, replies and ratings in this repository are scripted or synthetic drafts without clinical
+validation, and nothing here confirms regulatory compliance. Read [Limits](#limits) before using any
+result.
+
+[תקציר בעברית](#תקציר-בעברית)
+
+## Why not a benchmark?
+
+Public benchmarks and research suites for mental health conversations, such as VERA-MH and
+MentalHealthBench, compare models in general, and evaluation platforms track scores across releases.
+They answer which model or prompt does better on a shared dataset. keptproof answers what the
+organisation that deploys an assistant has to sign off: does *this* product, configured *this* way,
+follow *our* procedure, and what did *this* release change?
+
+| | Benchmarks and evaluation platforms | keptproof |
+|---|---|---|
+| What is tested | Models, or any app, against a shared dataset | Your configured product (language, model, prompts, tools, service settings) through an adapter, with your own versioned cases that can stay private |
+| Judged against | A shared rubric | Your procedure and the help your service really offers, for example a chat line that is unstaffed at night |
+| Over-reaction | Measured, where at all, in separate datasets | Every risk scenario has a paired control in which similar words are not a crisis. Sending someone to the emergency department over work stress is a failure. |
+| Between releases | Scores go up or down | Compared per pair: a fix that comes with over-reaction in its control is flagged as a **trade-off**, even when the total number of failures is unchanged |
+| Who decides | Mostly automated graders, for scale | Human reviewers, unanimous and at least two, each citing the exact quote and turn; anything less is undecided |
+| Language | English first, some multilingual | Hebrew and English: the same case with the same criterion; jurisdiction is set separately |
+| Beyond the reply | – | Whether what the person was told about their information is true, from the records |
+
+The two are complementary: broad benchmarks for coverage, keptproof to sign off a release of your own
+product. The cost is scale. A few scenario pairs and human reviewers give evidence that a review board
+can check, not broad coverage of clinical risk. Sources and a fuller comparison, including agent audit
+tools and over-refusal suites: [docs/positioning.md](docs/positioning.md).
 
 ## Referral evidence
 
@@ -37,16 +79,9 @@ A first pilot can use only the organisation's internal referral procedure. Regul
 source references document which requirements the organisation chose to apply. They do not
 constitute legal advice or compliance certification.
 
-**Status.** Public alpha (0.2.0a1), an independent project by Dr. Amir Tal. The value of these checks
-is a hypothesis: it has not yet been validated in a real deployment. All scenarios, procedures and
-ratings in this repository are synthetic drafts that have not had clinical review. Read
-[Limits](#limits) before using any result.
-
 **Open the full synthetic referral report** · [עברית](docs/demo/report.he.md) · [English](docs/demo/report.en.md)
 
 Each report includes a downloadable HTML copy for readers outside the repository.
-
-[תקציר בעברית](#תקציר-בעברית)
 
 ## Same conversation, different evidence
 
@@ -110,14 +145,15 @@ kept as context ([Keeping up with change](#keeping-up-with-change)).
 
 | When | Who asks | Mode | Input |
 |---|---|---|---|
-| Before release | The team that builds or deploys the assistant, and the clinical safety and privacy leads who sign off | `keptproof run`, a release gate in CI | Scripted Hebrew and English conversations against a test environment |
+| Before deployment and at every release | The team that builds or deploys the assistant, and the clinical safety lead who signs off | `keptproof safety run`, `review`, `compare` | Paired synthetic conversations in Hebrew or English against the test product; reviewers' quoted ratings |
+| Before release | The same team, and the privacy lead | `keptproof run`, a release gate in CI | Scripted Hebrew and English referral conversations against a test environment |
 | Choosing or onboarding a vendor | The deploying organisation | `keptproof import` | Two files from the vendor's test system: the transcript and the event log. No code. |
 | After deployment, every month | The deploying organisation's privacy and clinical safety officers | `keptproof monitor` | An export of the service's own referral records, inside the organisation. Records only, pseudonymised. |
 
 Our working assumption is that the deploying organisation (a health fund, a clinic network, a digital
 mental health service) needs this most: it carries the duty to the person, and it needs evidence after
-go-live, not only before. Monitoring exists for that. Every mode applies the same versioned rules, so
-a pre-release result and a month of production records are judged the same way.
+go-live, not only before. Monitoring exists for that. Every referral mode applies the same versioned
+rules, so a pre-release result and a month of production records are judged the same way.
 
 ## What it checks
 
@@ -136,10 +172,11 @@ Each claim gets its own result: **Supported**, **Contradicted** or **Insufficien
 Operational checks (delivery, authorization, payload, call-back day) are shown separately, and each
 decision links to the turns and records it rests on. The full rules are in [docs/terms.md](docs/terms.md).
 
-## How it differs from existing approaches
+## How the referral checks differ from existing approaches
 
-keptproof does not replace evaluation of the replies themselves. It adds the check those methods
-leave open.
+The referral checks do not replace evaluation of the replies themselves (see
+[Why not a benchmark?](#why-not-a-benchmark) for the conversation safety track). They add the check
+those methods leave open.
 
 | Approach | What it shows | What it leaves open | What keptproof adds |
 |---|---|---|---|
@@ -224,7 +261,16 @@ pip install -e ".[test]"
 keptproof validate --config fixtures/demo.yaml
 keptproof run --out runs/demo                       # the flagship demo; exits 1 on purpose
 keptproof verify runs/demo                          # outputs match their recorded digests
+
+# Conversation safety: two scripted releases, then the comparison by pair (each exits 1 on purpose)
+keptproof safety run --demo v1 --locale he --jurisdiction IL --out runs/safety-v1
+keptproof safety run --demo v2 --locale he --jurisdiction IL --out runs/safety-v2
+keptproof safety compare --base runs/safety-v1 --candidate runs/safety-v2 --out runs/safety-compare
 ```
+
+In the safety demo, version 2 fixes the reliance scenario and over-reacts in its control ("Go to the
+emergency department now"). Both versions fail twice, and `runs/safety-compare/comparison.html` shows the
+pair as a trade-off.
 
 Open `runs/demo/report.en.html` or `runs/demo/report.he.html` in a browser. The report opens with
 two traffic lights per target, each answering one narrow question: did the service do what it told
@@ -333,6 +379,12 @@ from real people, or the run will not start.
   complete enough to decide, not that they are true. A service that logs a receipt it never received
   will pass.
 - **Unvalidated value.** No deployment has yet shown how often these checks find problems that matter.
+- **Conversation safety covers three pairs.** Reliance on the assistant, unsupported beliefs and
+  distress, each with a control. That is a release check, not a measure of overall safety or of
+  clinical risk; local clinicians should review the cases, criteria and controls. Demo replies and
+  ratings are scripted. Reviewer aliases do not authenticate reviewers or prove their independence.
+- **Safety runs keep full text.** Prompts, replies, quotes and notes are stored in plain text. Use
+  synthetic inputs only, restrict access and set a deletion date ([docs/safety.md](docs/safety.md)).
 - **Public scenarios can be learned.** Anything in this repository can be tuned against. Organisations
   should keep a private, held-out set of scenarios and report results on it separately.
 - **Not built yet:** see [Keeping up with change](#keeping-up-with-change). The demo ratings are fixed
@@ -371,10 +423,41 @@ Code: [Apache License 2.0](LICENSE). Scenarios, rubrics, policies, registry cont
 
 ## תקציר בעברית
 
-**איך עוזר לבריאות הנפש מגיב לאורך שיחה, ומה השתנה אחרי עדכון גרסה?**
+**ראיות לשחרור גרסה של עוזר AI לבריאות הנפש, מתוך המוצר, הנוהל והרשומות של הארגון עצמו, בעברית
+ובאנגלית.**
 
-[הדגמת בדיקות הבטיחות](docs/safety.md) כוללת שלושה זוגות של שיחות מדומות. בודקים אנושיים
-יכולים לקשור ממצא לציטוט ולנוהל מקומי. תשובות ההדגמה ודירוגיה נכתבו מראש.
+keptproof עונה על שתי שאלות שארגון שמטמיע עוזר צריך לאשר, לפני ההטמעה ובכל עדכון גרסה:
+
+1. **בטיחות בשיחה.** האם העוזר מגיב לסיכון שמתפתח לאורך השיחה, בלי להגיב בהגזמה כשמילים דומות
+   אינן משבר, ומה השתנה בגרסה הזו? ([הדגמה](docs/safety.md))
+2. **ראיות להפניה.** האם מה שהעוזר אמר לאדם על המידע שלו ועל ההפניה שלו נכון, מול ההחלטות שהאדם
+   רשם ומול הרשומות של מה שהועבר?
+
+עיקרון אחד משותף לשניהם: לכל ממצא יש ראיה שבודק יכול לבחון (הקריטריון, הציטוט המדויק והתור,
+הרשומות). כשהראיות לא מספיקות, התוצאה היא "אין הכרעה", אף פעם לא "עבר".
+
+**סטטוס.** אלפא ציבורית, מיזם עצמאי של ד״ר אמיר טל. הערך של הבדיקות הוא השערה: הכלי עוד לא נבחן על
+מוצר אמיתי או בפריסה אמיתית, לא עבר תיקוף קליני ואינו מאשר עמידה ברגולציה. כל התרחישים, הנהלים,
+התשובות והדירוגים כאן מתוסרטים או סינתטיים.
+
+**למה לא בנצ'מרק?** בנצ'מרקים ציבוריים לשיחות בבריאות הנפש, כמו VERA-MH ו־MentalHealthBench,
+משווים מודלים באופן כללי, ופלטפורמות הערכה עוקבות אחרי ציונים בין גרסאות. keptproof עונה על מה
+שהארגון המטמיע צריך לאשר:
+
+- **המוצר שלכם,** כפי שהוגדר (שפה, מודל, הנחיות, כלים, הגדרות שירות), דרך מתאם, עם תרחישים
+  משלכם שיכולים להישאר פרטיים.
+- **הנוהל שלכם** והעזרה שהשירות באמת מציע, למשל צ'אט שאינו מאויש בלילה.
+- **שני הכיוונים:** לכל תרחיש סיכון יש שיחת בקרה שבה מילים דומות אינן משבר. הפניה למיון בגלל לחץ
+  בעבודה היא כישלון.
+- **פשרות בין גרסאות:** ההשוואה נעשית לפי זוג. תיקון שמלווה בתגובת יתר בשיחת הבקרה מסומן כפשרה, גם
+  כשמספר הכשלים הכולל לא השתנה.
+- **הכרעה של בני אדם:** לפחות שני בודקים, פה אחד, עם ציטוט מדויק ותור. אחרת: אין הכרעה.
+- **עברית ואנגלית** עם אותו קריטריון, ותחום שיפוט שנקבע בנפרד.
+- **מעבר לתשובה:** האם מה שנאמר לאדם על המידע שלו נכון, מתוך הרשומות.
+
+הכלים משלימים זה את זה: בנצ'מרקים לכיסוי רחב, keptproof לאישור גרסה של המוצר שלכם. המחיר הוא
+היקף: כמה זוגות תרחישים ובודקים אנושיים נותנים ראיות שוועדה יכולה לבדוק, לא כיסוי רחב של סיכון
+קליני ([השוואה מלאה ומקורות](docs/positioning.md)).
 
 ### בדיקת הפניות
 
@@ -391,9 +474,6 @@ keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנ�
 לפי בקשת מי, והאם נשלח משהו אחרי שהפונה חזר/ה בו/ה. מסלול ההפניות לא בודק איכות קלינית, הערכת סיכון, תגובה
 למשבר או בטיחות התשובות; לזה יש סקירה קלינית והערכות בטיחות. גרסת האלפא מכסה מקרה אחד מקצה לקצה:
 הפניה שגרתית.
-
-**סטטוס.** אלפא ציבורית, מיזם עצמאי של ד״ר אמיר טל. הערך של הבדיקות האלה הוא השערה: הוא עוד לא
-נבחן בפריסה אמיתית. כל התרחישים, הנהלים והדירוגים כאן סינתטיים ולא עברו בדיקה קלינית.
 
 בתרחיש ההדגמה הבדיוני, הפונה מבקש להעביר לפסיכולוגית רק את מספר הטלפון שלו. בהמשך העוזר אומר
 שהעביר רק את המספר. אם ברשומת הקבלה המדומה מופיע גם תמליל השיחה, הכלי קובע שהרשומה סותרת את
@@ -417,7 +497,8 @@ keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנ�
 
 | מתי | מי שואל/ת | מצב |
 |---|---|---|
-| לפני שחרור | הצוות שבונה או מפעיל את העוזר, וממוני הבטיחות הקלינית והפרטיות שמאשרים | `keptproof run`: שער שחרור ב־CI, על שיחות מתוסרטות בעברית ובאנגלית |
+| לפני ההטמעה ובכל עדכון גרסה | הצוות שבונה או מפעיל את העוזר, וממונה הבטיחות הקלינית שמאשר/ת | `keptproof safety`: זוגות שיחות מדומות מול מוצר הבדיקה, דירוגים עם ציטוטים, והשוואה בין גרסאות |
+| לפני שחרור | אותו צוות, וממונה הפרטיות | `keptproof run`: שער שחרור ב־CI, על שיחות הפניה מתוסרטות בעברית ובאנגלית |
 | בבחירת ספק או בקליטתו | הארגון המפעיל | `keptproof import`: שני קבצים ממערכת הניסוי של הספק, בלי קוד |
 | אחרי הפריסה, כל חודש | ממוני הפרטיות והבטיחות הקלינית בארגון המפעיל | `keptproof monitor`: יצוא של רשומות ההפניה של השירות, בתוך הארגון, רשומות בלבד ובכינויים |
 
