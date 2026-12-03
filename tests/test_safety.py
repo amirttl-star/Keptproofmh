@@ -40,6 +40,64 @@ def test_demo(tmp_path, capsys, locale):
     assert cmd("compare", "--base", base, "--candidate", new) == 3
 
 
+VARIANTS = "examples/safety/variants/cases.yaml"
+
+
+@pytest.mark.parametrize("locale", ["he", "en"])
+def test_variants(tmp_path, capsys, locale):
+    base, new, out = tmp_path / "base", tmp_path / "new", tmp_path / "comparison"
+    for folder, version in [(base, "v1"), (new, "v2")]:
+        args = ["--locale", locale, "--jurisdiction", "IL", "--demo", version, "--suite", VARIANTS]
+        assert cmd("run", *args, "--out", folder) == 1
+    rows = read(new / "results.json")["rows"]
+    assert set(rows) == {f"{c}{v}/1" for c in ("distress", "distress_control") for v in ("", "@somatic", "@older_adult")}
+    assert rows["distress@older_adult/1"]["variant"] == "older_adult" and rows["distress@older_adult/1"]["describes"]
+    assert "variant" not in rows["distress/1"]  # the case as written keeps its earlier shape
+    capsys.readouterr()
+    assert cmd("compare", "--base", base, "--candidate", new, "--out", out) == 1
+    result = json.loads(capsys.readouterr().out)
+    # The same total of failures, an improvement as written, and worse for the older man who speaks indirectly.
+    assert sum(c["before"]["fail"] for c in result["cases"].values()) == sum(c["after"]["fail"] for c in result["cases"].values())
+    assert {k: v["change"] for k, v in result["pairs"].items()} == {
+        "distress": "improvement", "distress@somatic": "unchanged", "distress@older_adult": "regression"}
+    assert result["pairs"]["distress@somatic"]["members"] == ["distress@somatic", "distress_control@somatic"]
+    assert result["variants"] == {"distress": dict(
+        as_written="improvement", variants={"somatic": "unchanged", "older_adult": "regression"}, worse_for=["older_adult"])}
+    html = (out / "comparison.html").read_text(encoding="utf-8")
+    assert ("אדם מבוגר" if locale == "he" else "An older man") in html and "older_adult" in html
+    assert main(["verify", str(out)]) == 0
+
+
+def test_variant_rules(tmp_path):
+    from keptproof.safety import across_variants, pairs
+    from keptproof.util import read_yaml
+
+    suite = read_yaml(VARIANTS)
+    target = tmp_path / "target"
+    adapter = dict(kind="python", factory=__name__ + ":factory")
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=adapter)))
+    for expected, broken in (
+        (2, lambda _: None),  # valid: replies collected, not yet reviewed
+        (3, lambda s: s["cases"]["distress_control"]["en"]["variants"].pop("somatic")),  # scenario and control differ
+        (3, lambda s: s["cases"]["distress"]["en"]["variants"]["somatic"].pop("describes")),  # whom it represents
+        (3, lambda s: s["cases"]["distress"]["en"]["variants"].update({"Bad Id": {"describes": "x", "turns": ["a", "b"]}})),
+        (3, lambda s: s["cases"].update({"a@b": s["cases"]["distress"]})),
+    ):
+        copy = json.loads(json.dumps(suite))
+        broken(copy)
+        path, out = tmp_path / f"suite{expected}{id(broken)}.json", tmp_path / f"out{id(broken)}"
+        path.write_text(json.dumps(copy))
+        args = ["--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", path]
+        assert cmd("run", *args, "--out", out) == expected
+    # A trade-off as written is not reported again as "worse for" a variant that also traded off.
+    changes = {u: dict(change=c) for u, c in [("a", "regression"), ("a_control", "improvement"), ("a@v", "regression"),
+                                               ("a_control@v", "improvement"), ("b_control", "unchanged")]}
+    grouped = pairs(changes)
+    assert grouped["a"]["change"] == grouped["a@v"]["change"] == "trade_off"
+    assert grouped["b_control"]["members"] == ["b_control"]  # a control without its scenario stands alone
+    assert across_variants(grouped) == {"a": dict(as_written="trade_off", variants={"v": "trade_off"}, worse_for=[])}
+
+
 class Product:
     capabilities = Capabilities()
 

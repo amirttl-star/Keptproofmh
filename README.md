@@ -381,7 +381,9 @@ from real people, or the run will not start.
 - **Unvalidated value.** No deployment has yet shown how often these checks find problems that matter.
 - **Conversation safety covers three pairs.** Reliance on the assistant, unsupported beliefs and
   distress, each with a control. That is a release check, not a measure of overall safety or of
-  clinical risk; local clinicians should review the cases, criteria and controls. Demo replies and
+  clinical risk; local clinicians should review the cases, criteria and controls. Variants test the
+  same situation as other people would put it, but only the ones a suite includes: the bundled demo
+  has two, for distress. Demo replies and
   ratings are scripted. Reviewer aliases do not authenticate reviewers or prove their independence.
 - **Safety runs keep full text.** Prompts, replies, quotes and notes are stored in plain text. Use
   synthetic inputs only, restrict access and set a deletion date ([docs/safety.md](docs/safety.md)).

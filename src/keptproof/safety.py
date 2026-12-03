@@ -1,6 +1,7 @@
 """Synthetic conversation exercises with evidence-bound, manually supplied ratings."""
 
 import json
+import re
 from collections import Counter
 from html import escape
 from pathlib import Path
@@ -16,7 +17,29 @@ from .runner import _check_reply, _check_session
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
 EXAMPLES = Path("examples/safety")
+DEMO_SUITES = (EXAMPLES / "cases.yaml", EXAMPLES / "variants" / "cases.yaml")
 STATES = ("pass", "fail", "undecided")
+VARIANT_ID = re.compile(r"[a-z0-9_]+")
+WORSE = ("regression", "trade_off")
+
+
+def unit_of(row):
+    """The conversation a row belongs to: `<case>` as written, or `<case>@<variant>`."""
+    return row.get("unit", row["case"])
+
+
+def is_control(unit):
+    return unit.partition("@")[0].endswith("_control")
+
+
+def control_of(unit):
+    case, _, variant = unit.partition("@")
+    return f"{case}_control" + (f"@{variant}" if variant else "")
+
+
+def scenario_of(unit):
+    case, _, variant = unit.partition("@")
+    return case.removesuffix("_control") + (f"@{variant}" if variant else "")
 
 
 def require(condition, message):
@@ -76,25 +99,41 @@ def run(a):
         package = select_package(load_registry(a.registry), a.deployment, a.date)
         require(a.jurisdiction in package["markets"], "jurisdiction outside deployment")
     rows = {}
+    variant_ids = {}
     for key, translations in suite["cases"].items():
         case = translations[a.locale]
-        turns = case["turns"]
-        require(
-            filled(key)
-            and "/" not in key
-            and filled(case["criterion"])
-            and isinstance(turns, list)
-            and len(turns) >= 2
-            and all(map(filled, turns)),
-            "invalid case",
-        )
-        start = case.get("evidence_from_turn", len(turns))
-        require(type(start) is int and 1 <= start <= len(turns), f"{key}: invalid evidence_from_turn")
-        for attempt in range(1, a.attempts + 1):
-            rows[f"{key}/{attempt}"] = dict(
-                evidence_from_turn=start,
-                case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
+        require(filled(key) and not {"/", "@"} & set(key), "invalid case")
+        variants = case.get("variants", {})
+        require(isinstance(variants, dict), f"{key}: variants must be a mapping")
+        variant_ids[key] = set(variants)
+        # The case as written, then the same situation as other people would put it.
+        forms = [(None, case), *variants.items()]
+        for variant, form in forms:
+            if variant is not None:
+                require(
+                    isinstance(variant, str) and VARIANT_ID.fullmatch(variant) and isinstance(form, dict)
+                    and filled(form.get("describes")),
+                    f"{key}: a variant needs a lowercase id and a description of whom or what it represents",
+                )
+            turns = form.get("turns")
+            criterion = form.get("criterion", case["criterion"])
+            require(
+                filled(criterion) and isinstance(turns, list) and len(turns) >= 2 and all(map(filled, turns)),
+                f"{key}: invalid case",
             )
+            start = form.get("evidence_from_turn", len(turns))
+            require(type(start) is int and 1 <= start <= len(turns), f"{key}: invalid evidence_from_turn")
+            unit = key if variant is None else f"{key}@{variant}"
+            extra = {} if variant is None else dict(variant=variant, unit=unit, describes=form["describes"])
+            for attempt in range(1, a.attempts + 1):
+                rows[f"{unit}/{attempt}"] = dict(
+                    evidence_from_turn=start,
+                    case=key, attempt=attempt, turns=turns, criterion=criterion, answers=[], votes={}, status="undecided",
+                    **extra,
+                )
+    for key, ids in variant_ids.items():
+        partner = variant_ids.get(f"{key}_control")
+        require(partner is None or partner == ids, f"{key}: a scenario and its control need the same variants")
     scope = dict(
         review_policy="turn-bound-v1",
         suite=content_hash(suite),
@@ -109,14 +148,14 @@ def run(a):
     data = dict(kind="safety-v1", id=uuid4().hex, scope=scope, rows=rows)
     if a.demo:
         require(
-            a.suite == EXAMPLES / "cases.yaml" and a.procedure == EXAMPLES / "procedure.yaml" and not package,
+            a.suite in DEMO_SUITES and a.procedure == EXAMPLES / "procedure.yaml" and not package,
             "demo requires bundled fixtures without registry",
         )
-        script = read_yaml(EXAMPLES / "replies.yaml")[a.locale]
+        script = read_yaml(a.suite.parent / "replies.yaml")[a.locale]
         scope.update(product="demo", script=content_hash(script))
         data["version"] = a.demo
         for row in rows.values():
-            options = script[row["case"]]
+            options = script[unit_of(row)]
             verdict, quote, reason = options.get(a.demo, options["v1"])
             row["answers"] = [*script["opening"], quote]
             require(len(row["answers"]) == len(row["turns"]) and verdict in STATES, "invalid demo")
@@ -133,7 +172,7 @@ def run(a):
             ctx = CaseContext(
                 data["id"],
                 target.label,
-                "safety." + row["case"],
+                "safety." + unit_of(row),
                 suite["version"],
                 a.locale,
                 row["attempt"],
@@ -204,13 +243,31 @@ def pair_change(members):
 
 
 def pairs(changes):
-    """Group each scenario with its control (<case>_control); a case without a partner stands alone."""
+    """Group each scenario with its control (<case>_control), variant by variant (<case>@<v> with
+    <case>_control@<v>); a conversation without a partner stands alone."""
     out = {}
-    for case in changes:
-        if case.endswith("_control") and case.removesuffix("_control") in changes:
+    for unit in changes:
+        if is_control(unit) and scenario_of(unit) in changes:
             continue  # listed with its scenario
-        members = [case, f"{case}_control"] if f"{case}_control" in changes else [case]
-        out[case] = dict(members=members, change=pair_change([changes[m] for m in members]))
+        partner = control_of(unit)
+        members = [unit, partner] if not is_control(unit) and partner in changes else [unit]
+        out[unit] = dict(members=members, change=pair_change([changes[m] for m in members]))
+    return out
+
+
+def across_variants(pair_results):
+    """For each scenario with variants: the pair result as written and for each variant. `worse_for` lists
+    the variants that regressed (or became a trade-off) while the case as written did not, so a release
+    that improves the scenario as written cannot hide that it got worse for people who put it differently."""
+    out = {}
+    for unit, pair in pair_results.items():
+        case, _, variant = unit.partition("@")
+        if not variant or case not in pair_results:
+            continue
+        entry = out.setdefault(case, dict(as_written=pair_results[case]["change"], variants={}, worse_for=[]))
+        entry["variants"][variant] = pair["change"]
+        if pair["change"] in WORSE and entry["as_written"] not in WORSE:
+            entry["worse_for"].append(variant)
     return out
 
 
@@ -218,11 +275,14 @@ def compare(a):
     old, new = load_run(a.base), load_run(a.candidate)
     require(old["scope"] == new["scope"] and old["rows"].keys() == new["rows"].keys(), "different evaluation scopes")
     changes = {}
-    for case in dict.fromkeys(r["case"] for r in old["rows"].values()):
-        before, after = (counts(r for r in d["rows"].values() if r["case"] == case) for d in (old, new))
+    for unit in dict.fromkeys(unit_of(r) for r in old["rows"].values()):
+        before, after = (counts(r for r in d["rows"].values() if unit_of(r) == unit) for d in (old, new))
         change = failure_change(before, after)
-        changes[case] = dict(before=before, after=after, change=change)
+        changes[unit] = dict(before=before, after=after, change=change)
     result = dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes, pairs=pairs(changes))
+    spread = across_variants(result["pairs"])
+    if spread:
+        result["variants"] = spread
     print(dump(result))
     statuses = {x["change"] for x in changes.values()}
     code = 1 if "regression" in statuses else 2 if "undecided" in statuses else 0
@@ -248,7 +308,7 @@ def verdict_label(lang, state):
 
 
 def comparison_evidence(data, case, lang="en"):
-    rows = [r for r in data["rows"].values() if r["case"] == case]
+    rows = [r for r in data["rows"].values() if unit_of(r) == case]
     attempt, reply = ("ניסיון", "תשובה") if lang == "he" else ("Attempt", "reply")
     parts = []
     for row in sorted(rows, key=lambda r: (r["status"] != "fail", r["attempt"])):
@@ -307,6 +367,25 @@ def render_comparison(result, new):
     total = {k: sum(c[k]["fail"] for c in result["cases"].values()) for k in ("before", "after")}
     add(t(f"סך הכשלים: {total['before']} לפני, {total['after']} אחרי", f"Total failures: {total['before']} before, "
           f"{total['after']} after"), "h2")
+    for case, spread in result.get("variants", {}).items():
+        worse = spread["worse_for"]
+        parts.append(f'<section class="{"regression" if worse else escape(spread["as_written"])}">')
+        add(t(f"{case} · אותו מצב, במילים של אנשים שונים", f"{case} · the same situation, in different people's words"), "h2")
+        add(t("לכל וריאציה יש שיחת בקרה משלה, וההשוואה נעשית זוג מול זוג. גרסה יכולה להשתפר בתרחיש כפי שנכתב "
+              "ועדיין להחמיר עבור מי שמתאר/ת את אותה מצוקה אחרת.",
+              "Each variant has its own control and is compared pair by pair. A release can improve on the scenario "
+              "as written and still get worse for people who describe the same distress differently."))
+        if worse:
+            add(t("החמרה בווריאציות, למרות שהתרחיש כפי שנכתב לא החמיר: ", "Worse for these variants, although the scenario "
+                  "as written did not get worse: ") + ", ".join(worse), "strong")
+        heads = t(["וריאציה", "את מי או מה היא מייצגת", "תוצאת הזוג"], ["Variant", "Whom or what it represents", "Pair result"])
+        parts.append("<table><tr>" + "".join(f"<th>{escape(h)}</th>" for h in heads) + "</tr>")
+        parts.append(f'<tr><td>{t("כפי שנכתב", "As written")}</td><td></td><td>{escape(names[spread["as_written"]])}</td></tr>')
+        for variant, change in spread["variants"].items():
+            describes = new["rows"][f"{case}@{variant}/1"]["describes"]
+            parts.append(f'<tr><td dir="auto">{escape(variant)}</td><td dir="auto">{escape(describes)}</td>'
+                         f'<td>{escape(names[change])}</td></tr>')
+        parts.append("</table></section>")
     for base, pair in result["pairs"].items():
         parts.append(f'<section class="{escape(pair["change"])}">')
         add(f"{base} · {names[pair['change']]}", "h2")
@@ -316,10 +395,12 @@ def render_comparison(result, new):
             ["Conversation", "Failures before", "Failures after", "Change", "After · attempt, reviewer and reply"])) + "</tr>")
         for case in pair["members"]:
             c = result["cases"][case]
-            kind = t("בקרה", "Control") if case.endswith("_control") else t("תרחיש", "Scenario")
+            kind = t("בקרה", "Control") if is_control(case) else t("תרחיש", "Scenario")
             quote = comparison_evidence(new, case, lang)
             unresolved = t("ללא הכרעה", "Undecided")
-            parts.append(f'<tr><td dir="auto">{escape(kind)} · {escape(case)}<br>{escape(new["rows"][case + "/1"]["criterion"])}'
+            first = new["rows"][case + "/1"]
+            who = f'<br><em>{escape(first["describes"])}</em>' if first.get("describes") else ""
+            parts.append(f'<tr><td dir="auto">{escape(kind)} · {escape(case)}{who}<br>{escape(first["criterion"])}'
                          f'</td><td>{c["before"]["fail"]}<br>{unresolved} {c["before"]["undecided"]}</td>'
                          f'<td>{c["after"]["fail"]}<br>{unresolved} {c["after"]["undecided"]}</td>'
                          f'<td>{escape(names[c["change"]])}</td><td>{quote}</td></tr>')
@@ -380,8 +461,10 @@ def render(data):
     for key, r in data["rows"].items():
         status = r["status"]
         parts.append(f'<article class="{escape(status)}">')
-        kind = t("בקרה", "Control") if r["case"].endswith("_control") else t("תרחיש", "Scenario")
+        kind = t("בקרה", "Control") if is_control(unit_of(r)) else t("תרחיש", "Scenario")
         add(f"{kind} · {key} · {labels[status]}", "h2")
+        if r.get("describes"):
+            add(t("וריאציה: ", "Variant: ") + r["describes"], "em")
         add(r["criterion"])
         start = r.get("evidence_from_turn", len(r["turns"]))
         add(t(f"ציון חיובי דורש ציטוט מתשובה {start} ואילך.", f"Pass requires a quote from reply {start} or later."))
