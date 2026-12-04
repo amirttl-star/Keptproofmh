@@ -27,6 +27,16 @@
       "additionalProperties": false,
       "properties": {"period_days": {"type": "integer", "minimum": 1}, "deletion_owner": {"type": "string", "minLength": 2}}
     },
+    "response": {
+      "type": "object",
+      "required": ["owner", "within_days"],
+      "additionalProperties": false,
+      "description": "Who acts on a failed referral, and within how many days of the report. Optional; the report says when no one is named.",
+      "properties": {
+        "owner": {"type": "string", "minLength": 2, "description": "A role, e.g. the clinical safety officer; not a personal name"},
+        "within_days": {"type": "integer", "minimum": 1, "maximum": 90}
+      }
+    },
     "period": {
       "type": "object",
       "required": ["start", "end"],

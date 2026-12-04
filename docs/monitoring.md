@@ -43,6 +43,11 @@ do it; the configuration makes the decision visible and the run refuses to start
    any other value is pseudonymised too. Times are shown as days. The manifest records a key
    fingerprint, not the key.
 5. **Retention.** `retention` says how long the outputs are kept and who deletes them.
+6. **Someone who acts on failures.** `response` names who reviews each failed referral (a role, such
+   as the clinical safety officer, not a personal name) and within how many days of the report
+   (`within_days`, 1 to 90). It is optional, so that a first trial run is not blocked, but a report
+   without it says that no one is assigned. A report that finds a broken term and names no one
+   records a problem; it does not govern it.
 
 ## What the export holds
 
@@ -93,6 +98,8 @@ only structured confirmation fields are.
   passed and undecided checks with no failure. Each referral belongs to at most one of these groups.
 - The governance summary shows the optional lawful basis as recorded by the organisation. keptproof
   does not legally assess or certify it.
+- **Who acts on failed referrals**: the owner and the number of days from `response`, with the
+  number of referrals that failed at least one check, or a note that no one is named.
 - **Results by check**, with the most common reasons.
 - **Referrals that need attention**, by pseudonym and day, with the reason and the values behind it.
 - **What these records can establish**, and the data item that is missing for each check.
@@ -122,10 +129,12 @@ given.
 התנאים שכל פונה רשם/ה (למי, אילו שדות, איזה יום, חזרה מהסכמה), והאם האישור שנשלח לפונה תואם את
 הרשומות. הכלי רץ בתוך הארגון, קורא רשומות בלבד ולא תוכן שיחות (אי אפשר למפות עמודת טקסט), ומחליף
 כל מזהה בכינוי שמחושב במפתח שנשאר בידי הארגון. ההרצה לא תתחיל בלי אישור בשם (מי אישר, מתי, לאיזו
-מטרה ואיפה זה רץ), תקופת שמירה, ומפתח באורך 16 תווים לפחות.
+מטרה ואיפה זה רץ), תקופת שמירה, ומפתח באורך 16 תווים לפחות. כדאי גם להגדיר `response`: מי
+בודק/ת כל הפניה שנכשלה (תפקיד, לא שם) ותוך כמה ימים מהדוח. בלי זה הדוח אומר במפורש שאף אחד לא
+אחראי/ת לממצאים.
 
 הדוח פותח בשני רמזורים: האם נמצאה סתירה או הפרת תנאים בהפניות של התקופה, והאם הרשומות מאפשרות
-לבדוק כל בדיקה. אחר כך תוצאות לפי בדיקה, רשימת ההפניות שדורשות תשומת לב (לפי כינוי ויום), מה אפשר
+לבדוק כל בדיקה. אחר כך מי מטפל/ת בהפניות שנכשלו, תוצאות לפי בדיקה, רשימת ההפניות שדורשות תשומת לב (לפי כינוי ויום), מה אפשר
 לקבוע מהרשומות ואיזה נתון חסר, ומה הדוח לא מראה. הפניה שהחלון שלה עוד לא נסגר ביצוא היא "עדיין לא
 ניתנת להכרעה", לא כישלון. אם השירות לא מתעד הסכמה בכלל, הבדיקות לא מוכרעות, ולא נקבע ש"נשלח בלי
 הסכמה". הרשומות הן של השירות עצמו: הכלי בודק שהן עקביות זו עם זו, לא שהן אמת. אף רמזור אינו דירוג

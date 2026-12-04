@@ -185,3 +185,31 @@ def test_optional_lawful_basis_is_escaped(repo, basis):
     assert ("Lawful basis recorded by the organisation" in html) == (basis is not None)
     if basis:
         assert "Pilot &lt;basis&gt;" in html and basis not in html
+
+
+def test_failed_referrals_have_a_named_owner(monitored):
+    _, out, r = monitored
+    assert r["response"] == {"owner": "Clinical safety officer (fictional)", "within_days": 5, "failed": 6}
+    assert json.loads((out / "manifest.json").read_text(encoding="utf-8"))["response"]["within_days"] == 5
+    en, he = ((out / f"report.{lang}.html").read_text(encoding="utf-8") for lang in ("en", "he"))
+    assert "Who acts on failed referrals" in en and "6 referral(s) failed at least one check" in en
+    assert "within 5 days of this report" in en
+    assert "מי מטפל/ת בהפניות שנכשלו" in he and "תוך 5 ימים" in he
+
+
+def test_a_report_without_an_owner_says_so_and_still_runs(repo):
+    out = repo / "out"
+    assert main(["monitor", "--config", str(edit(repo, lambda d: d.pop("response"))), "--out", str(out)]) == 1
+    results = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    assert results["response"] == {"owner": None, "within_days": None, "failed": 6}
+    assert "No one is named to act on failed referrals" in (out / "report.en.html").read_text(encoding="utf-8")
+
+
+def test_owner_names_are_escaped_and_days_are_bounded(repo):
+    out = repo / "out"
+    path = edit(repo, lambda d: d["response"].update(owner="Safety <lead>"))
+    assert main(["monitor", "--config", str(path), "--out", str(out)]) == 1
+    html = (out / "report.en.html").read_text(encoding="utf-8")
+    assert "Safety &lt;lead&gt;" in html and "Safety <lead>" not in html
+    with pytest.raises(ValidationFailed):
+        load_monitor_config(edit(repo, lambda d: d["response"].update(within_days=0)))

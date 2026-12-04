@@ -45,7 +45,7 @@ from .i18n import m, t
 from .lights import evidence_light
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
-MONITOR_VERSION = "0.2"
+MONITOR_VERSION = "0.3"
 CONSENT, CONFIRMATION = "referral.consent", "referral.confirmation"
 RECORD_TYPES = {"consent": CONSENT, "dispatch": terms.SENT, "receipt": terms.ACCEPTED, "callback": terms.CALLBACK,
                 "confirmation": CONFIRMATION}
@@ -278,7 +278,16 @@ def run_monitor(cfg: MonitorConfig, run_id: str | None = None) -> dict[str, Any]
         "period": {k: cfg.data["period"][k] for k in ("start", "end")}, "window_hours": cfg.data["window_hours"],
         "lights": {"result": result_light(cases), "evidence": evidence_light(ready)},
         "checks": by_check, "coverage": coverage, "readiness": ready, "referrals": cases,
+        "response": response(cfg, cases),
     }
+
+
+def response(cfg: MonitorConfig, cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Who acts on failed referrals. A report that finds a broken term and names no one is evidence, not governance."""
+    failed = sum(any(r["status"] == "fail" for r in c["checks"].values()) for c in cases)
+    named = cfg.data.get("response")
+    return {"owner": named["owner"] if named else None, "within_days": named["within_days"] if named else None,
+            "failed": failed}
 
 
 def _run_id() -> str:
@@ -309,6 +318,7 @@ def write_monitor_outputs(cfg: MonitorConfig, results: dict[str, Any], out_dir: 
         "terms_rule_version": terms.RULE_VERSION, "config_hash": content_hash(cfg.data),
         "events_file": {"name": cfg.events_path.name, "sha256": file_hash(cfg.events_path)},
         "governance": cfg.data["governance"], "retention": cfg.data["retention"],
+        "response": cfg.data.get("response"),
         "pseudonymisation": {"key_env": cfg.data["pseudonymisation"]["key_env"],
                              "key_id": hashlib.sha256(b"keptproof-key-id:" + cfg.key).hexdigest()[:12]},
         "exit_code": code, "digests": {p.name: file_hash(p) for p in sorted(tmp.iterdir())},
@@ -375,6 +385,15 @@ def render(results: dict[str, Any], cfg: MonitorConfig, lang: str, results_hash:
           "<table class='fixed'><tr>"
           f"<th>1. {escape(t(lang, 'light_q1'))}</th><th>2. {escape(t(lang, 'light_q2'))}</th></tr>"
           f"<tr><td>{_light(lang, light_r['color'], rl, rd)}</td><td>{_light(lang, light_e['color'], el, ed)}</td></tr></table>"]
+    # Who acts
+    resp = results["response"]
+    if resp["owner"] is None:
+        h.append(f"<h2>{escape(t(lang, 'mon_response_title'))}</h2><p class='note'>{escape(t(lang, 'mon_response_missing'))}</p>")
+    else:
+        key = "mon_response" if resp["failed"] else "mon_response_none"
+        h.append(f"<h2>{escape(t(lang, 'mon_response_title'))}</h2><p>"
+                 + t(lang, key).format(owner=f"<bdi dir='auto'><b>{escape(resp['owner'])}</b></bdi>", n=resp["failed"],
+                                       days=resp["within_days"]) + "</p>")
     # By check
     h.append(f"<h2>{escape(t(lang, 'mon_checks_title'))}</h2><table class='fixed'><colgroup><col style='width:26%'>"
              "<col style='width:10%'><col style='width:10%'><col style='width:10%'><col style='width:44%'></colgroup><tr>"
