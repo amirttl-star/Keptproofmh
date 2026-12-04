@@ -197,12 +197,12 @@ def test_failed_referrals_have_a_named_owner(monitored):
     assert "מי מטפל/ת בהפניות שנכשלו" in he and "תוך 5 ימים" in he
 
 
-def test_a_report_without_an_owner_says_so_and_still_runs(repo):
-    out = repo / "out"
-    assert main(["monitor", "--config", str(edit(repo, lambda d: d.pop("response"))), "--out", str(out)]) == 1
-    results = json.loads((out / "results.json").read_text(encoding="utf-8"))
-    assert results["response"] == {"owner": None, "within_days": None, "failed": 6}
-    assert "No one is named to act on failed referrals" in (out / "report.en.html").read_text(encoding="utf-8")
+def test_refuses_to_run_without_an_owner(repo):
+    path = edit(repo, lambda d: d.pop("response"))
+    with pytest.raises(ValidationFailed, match="response"):
+        load_monitor_config(path)
+    assert main(["monitor", "--config", str(path), "--out", str(repo / "out")]) == 3
+    assert not (repo / "out").exists()
 
 
 def test_owner_names_are_escaped_and_days_are_bounded(repo):

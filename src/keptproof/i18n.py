@@ -234,8 +234,6 @@ _T = {  # key: (English, Hebrew)
                      "ב-{n} הפניות נכשלה לפחות בדיקה אחת. {owner} בודק/ת כל אחת מהן תוך {days} ימים מהדוח הזה ומתעד/ת מה נעשה."),
     "mon_response_none": ("No referral failed a check in this period. Failures in later periods go to {owner}, within {days} days of the report.",
                           "בתקופה הזו לא נכשלה אף הפניה. כשלים בתקופות הבאות יגיעו אל {owner}, תוך {days} ימים מהדוח."),
-    "mon_response_missing": ("No one is named to act on failed referrals. Add response (owner and within_days) to the configuration: without it, this report records problems but no one is assigned to them.",
-                             "לא הוגדר מי מטפל/ת בהפניות שנכשלו. כדאי להוסיף להגדרות response (owner ו-within_days): בלי זה הדוח מתעד בעיות, אבל אף אחד לא אחראי/ת להן."),
     "mon_checks_title": ("Results by check", "תוצאות לפי בדיקה"),
     "mon_checks_cols": (("Check", "Passed", "Failed", "Not decided", "Most common reasons"),
                         ("בדיקה", "עברו", "נכשלו", "לא הוכרעו", "הסיבות הנפוצות")),
