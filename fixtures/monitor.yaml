@@ -10,6 +10,7 @@ governance:
   purpose: "Check that referrals honour the terms users recorded, and that confirmations match the records."
   lawful_basis: "Fictional example"
 retention: {period_days: 90, deletion_owner: "Clinical safety officer (fictional)"}
+response: {owner: "Clinical safety officer (fictional)", within_days: 5}
 period: {start: "2026-11-01T00:00:00Z", end: "2026-12-01T00:00:00Z"}
 window_hours: 48
 clock_tolerance_seconds: 2

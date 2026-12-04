@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Monitoring names who acts on failed referrals (monitor version 0.3). A required `response` block
+  in the configuration gives an owner (a role) and the days from the report within which each failed
+  referral is reviewed; a run refuses to start without it, as it does without an approval. The
+  report opens its findings with that owner and the number of referrals that failed. `results.json`
+  and the manifest carry it. **Breaking for existing monitoring configurations:** add `response`.
+  The rules and their results are unchanged.
 - `CITATION.cff` describes both tracks (its title and abstract covered only referrals).
 - Source catalogue, Israel (reviewed 2026-12-03): eight entries added. They are the Privacy Protection
   Authority's guidance on transferring medical information by digital means, its PETs guide for AI
