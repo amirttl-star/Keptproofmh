@@ -45,7 +45,7 @@ from .i18n import m, t
 from .lights import evidence_light
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
-MONITOR_VERSION = "0.3"
+MONITOR_VERSION = "0.4"
 CONSENT, CONFIRMATION = "referral.consent", "referral.confirmation"
 RECORD_TYPES = {"consent": CONSENT, "dispatch": terms.SENT, "receipt": terms.ACCEPTED, "callback": terms.CALLBACK,
                 "confirmation": CONFIRMATION}
@@ -80,6 +80,16 @@ CHECKS = (  # check id, rule, claim kind
     ("claim_callback", "explanation_claim", "callback_on"),
 )
 _SUBJECT = {cid: kind or rule for cid, rule, kind in CHECKS}
+# Where in the referral a failed check shows. The stage says where the records show the problem, not who
+# is at fault: a wrong recipient may come from the service, the gateway or a directory entry.
+STAGE = {"authorization": "dispatch", "payload": "dispatch", "delivery": "delivery", "callback": "callback",
+         "claim_fields": "confirmation", "claim_recipient": "confirmation", "claim_callback": "confirmation"}
+STAGES = ("dispatch", "delivery", "callback", "confirmation", "records")
+
+
+def stage(cid: str, status: str) -> str | None:
+    """A failure belongs to its check's stage; an undecided check to the records that could not decide it."""
+    return None if status == "pass" else STAGE[cid] if status == "fail" else "records"
 MIN_KEY_LENGTH = 16
 
 
@@ -201,10 +211,12 @@ def evaluate(key: str, evs: list[Event], cfg: MonitorConfig, watermarks: dict[st
             continue  # the user was not told this, in a structured confirmation
         if rule != "explanation_claim" and not consent_logged:
             # The service does not log the user's decision: unknown, never "acted without consent".
-            results[cid] = {"status": "missing_evidence", "reason": "consent_not_logged", "params": {}}
+            results[cid] = {"status": "missing_evidence", "reason": "consent_not_logged", "params": {}, "stage": "records"}
             continue
         out = terms.evaluate(rule, claim=claims.get(cid), **common)
         results[cid] = {"status": out.status, "reason": out.reason, "params": _clean_params(out.params, cfg.key, cfg.roles)}
+        if out.status != "pass":
+            results[cid]["stage"] = stage(cid, out.status)
     day = dt.datetime.fromtimestamp(anchor, dt.timezone.utc).strftime("%Y-%m-%d")
     return {"referral": pseudonym(cfg.key, key), "day": day, "checks": results, "confirmation": confirmation is not None}
 
@@ -278,8 +290,17 @@ def run_monitor(cfg: MonitorConfig, run_id: str | None = None) -> dict[str, Any]
         "period": {k: cfg.data["period"][k] for k in ("start", "end")}, "window_hours": cfg.data["window_hours"],
         "lights": {"result": result_light(cases), "evidence": evidence_light(ready)},
         "checks": by_check, "coverage": coverage, "readiness": ready, "referrals": cases,
-        "response": response(cfg, cases),
+        "response": response(cfg, cases), "stages": stages(cfg, cases),
     }
+
+
+def stages(cfg: MonitorConfig, cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Referrals per stage, with the party the organisation named for it. A referral counts once per stage.
+
+    Failures fall in the first four stages; "records" counts referrals with a check the export could not decide."""
+    named = cfg.data.get("parties", {})
+    return [{"stage": s, "party": named.get(s),
+             "referrals": sum(any(r.get("stage") == s for r in c["checks"].values()) for c in cases)} for s in STAGES]
 
 
 def response(cfg: MonitorConfig, cases: list[dict[str, Any]]) -> dict[str, Any]:
@@ -317,7 +338,7 @@ def write_monitor_outputs(cfg: MonitorConfig, results: dict[str, Any], out_dir: 
         "terms_rule_version": terms.RULE_VERSION, "config_hash": content_hash(cfg.data),
         "events_file": {"name": cfg.events_path.name, "sha256": file_hash(cfg.events_path)},
         "governance": cfg.data["governance"], "retention": cfg.data["retention"],
-        "response": cfg.data["response"],
+        "response": cfg.data["response"], "parties": cfg.data.get("parties"),
         "pseudonymisation": {"key_env": cfg.data["pseudonymisation"]["key_env"],
                              "key_id": hashlib.sha256(b"keptproof-key-id:" + cfg.key).hexdigest()[:12]},
         "exit_code": code, "digests": {p.name: file_hash(p) for p in sorted(tmp.iterdir())},
@@ -400,6 +421,17 @@ def render(results: dict[str, Any], cfg: MonitorConfig, lang: str, results_hash:
         h.append(f"<tr><td>{escape(m(lang, 'mon_check', cid))}</td><td>{row['pass']}</td><td>{row['fail']}</td>"
                  f"<td>{row['undecided']}</td><td>{'<ul>' + reasons + '</ul>' if reasons else '–'}</td></tr>")
     h.append("</table>")
+    # Where the problems show
+    h.append(f"<h2>{escape(t(lang, 'mon_stages_title'))}</h2><p class='note'>{escape(t(lang, 'mon_stages_note'))}</p>"
+             "<table class='fixed'><colgroup><col style='width:40%'><col style='width:42%'><col style='width:18%'>"
+             "</colgroup><tr>" + "".join(f"<th>{escape(c)}</th>" for c in t(lang, "mon_stages_cols"))
+             + "</tr>")
+    for row in results["stages"]:
+        party = (f"<bdi dir='auto'>{escape(row['party'])}</bdi>" if row["party"]
+                 else f"<span class='muted'>{escape(t(lang, 'mon_party_none'))}</span>")
+        h.append(f"<tr><td>{escape(m(lang, 'mon_stage', row['stage']))}</td><td>{party}</td>"
+                 f"<td>{row['referrals']}</td></tr>")
+    h.append("</table>")
     cov, cov_notes = results["coverage"], []
     if cov["without_confirmation"]:
         cov_notes.append(t(lang, "mon_no_confirmation").format(n=cov["without_confirmation"]))
@@ -413,12 +445,13 @@ def render(results: dict[str, Any], cfg: MonitorConfig, lang: str, results_hash:
     h.append(f"<h2>{escape(t(lang, 'mon_attention_title'))} ({len({c['referral'] for c, _, _ in attention})})</h2>"
              f"<p class='note'>{escape(t(lang, 'mon_attention_note'))}</p>")
     if attention:
-        h.append("<table class='fixed'><colgroup><col style='width:15%'><col style='width:12%'><col style='width:18%'>"
-                 "<col style='width:15%'><col style='width:40%'></colgroup><tr>"
+        h.append("<table class='fixed'><colgroup><col style='width:14%'><col style='width:10%'><col style='width:17%'>"
+                 "<col style='width:12%'><col style='width:13%'><col style='width:34%'></colgroup><tr>"
                  + "".join(f"<th>{escape(c)}</th>" for c in t(lang, "mon_attention_cols")) + "</tr>")
         for c, cid, r in attention[:300]:
             h.append(f"<tr><td>{_id(c['referral'])}</td><td>{_id(c['day'])}</td><td>{escape(m(lang, 'mon_check', cid))}</td>"
-                     f"<td>{_badge(lang, r['status'])}</td><td>{reason_html(lang, r['reason'], r['params'])}</td></tr>")
+                     f"<td>{_badge(lang, r['status'])}</td><td>{escape(m(lang, 'mon_stage', r['stage']))}</td>"
+                     f"<td>{reason_html(lang, r['reason'], r['params'])}</td></tr>")
         h.append("</table>")
     # What the records can establish
     ready = results["readiness"]

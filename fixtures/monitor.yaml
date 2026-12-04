@@ -11,6 +11,11 @@ governance:
   lawful_basis: "Fictional example"
 retention: {period_days: 90, deletion_owner: "Clinical safety officer (fictional)"}
 response: {owner: "Clinical safety officer (fictional)", within_days: 5}
+parties:
+  dispatch: "Assistant vendor (fictional)"
+  delivery: "Referral gateway team (fictional)"
+  callback: "Receiving clinic (fictional)"
+  confirmation: "Assistant vendor (fictional)"
 period: {start: "2026-11-01T00:00:00Z", end: "2026-12-01T00:00:00Z"}
 window_hours: 48
 clock_tolerance_seconds: 2

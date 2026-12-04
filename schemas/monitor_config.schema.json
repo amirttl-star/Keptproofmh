@@ -37,6 +37,16 @@
         "within_days": {"type": "integer", "minimum": 1, "maximum": 90}
       }
     },
+    "parties": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who runs each stage of the referral (a vendor, a team, a receiving service), so that a finding can be passed to them. Optional.",
+      "properties": {
+        "dispatch": {"type": "string", "minLength": 2}, "delivery": {"type": "string", "minLength": 2},
+        "callback": {"type": "string", "minLength": 2}, "confirmation": {"type": "string", "minLength": 2},
+        "records": {"type": "string", "minLength": 2}
+      }
+    },
     "period": {
       "type": "object",
       "required": ["start", "end"],
