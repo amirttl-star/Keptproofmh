@@ -3,7 +3,7 @@
   "$id": "urn:keptproof:schema:monitor_config.schema.json",
   "title": "Monitoring mode: check real referrals from a service's own records, inside the organisation",
   "type": "object",
-  "required": ["schema_version", "deployment", "governance", "retention", "period", "window_hours", "pseudonymisation", "events"],
+  "required": ["schema_version", "deployment", "governance", "retention", "response", "period", "window_hours", "pseudonymisation", "events"],
   "additionalProperties": false,
   "properties": {
     "schema_version": {"const": "0.1"},
@@ -31,7 +31,7 @@
       "type": "object",
       "required": ["owner", "within_days"],
       "additionalProperties": false,
-      "description": "Who acts on a failed referral, and within how many days of the report. Optional; the report says when no one is named.",
+      "description": "Who acts on a failed referral, and within how many days of the report. Required: a run that finds a broken term must have someone to act on it.",
       "properties": {
         "owner": {"type": "string", "minLength": 2, "description": "A role, e.g. the clinical safety officer; not a personal name"},
         "within_days": {"type": "integer", "minimum": 1, "maximum": 90}

@@ -45,9 +45,8 @@ do it; the configuration makes the decision visible and the run refuses to start
 5. **Retention.** `retention` says how long the outputs are kept and who deletes them.
 6. **Someone who acts on failures.** `response` names who reviews each failed referral (a role, such
    as the clinical safety officer, not a personal name) and within how many days of the report
-   (`within_days`, 1 to 90). It is optional, so that a first trial run is not blocked, but a report
-   without it says that no one is assigned. A report that finds a broken term and names no one
-   records a problem; it does not govern it.
+   (`within_days`, 1 to 90). It is required, like the approval: a report that finds a broken term
+   and names no one records a problem; it does not govern it.
 7. **Who runs each stage.** `parties` (optional) names who runs `dispatch`, `delivery`, `callback`,
    `confirmation` and `records`: for example the assistant vendor, the referral gateway team and the
    receiving clinic. A service built from several suppliers can then pass each finding to the one
@@ -103,7 +102,7 @@ only structured confirmation fields are.
 - The governance summary shows the optional lawful basis as recorded by the organisation. keptproof
   does not legally assess or certify it.
 - **Who acts on failed referrals**: the owner and the number of days from `response`, with the
-  number of referrals that failed at least one check, or a note that no one is named.
+  number of referrals that failed at least one check.
 - **Results by check**, with the most common reasons.
 - **Where the problems show, and who runs that stage.** Each failed check is placed at its stage:
   dispatch (sent without or after withdrawn consent, or with fields beyond it), delivery (wrong
@@ -140,9 +139,8 @@ given.
 התנאים שכל פונה רשם/ה (למי, אילו שדות, איזה יום, חזרה מהסכמה), והאם האישור שנשלח לפונה תואם את
 הרשומות. הכלי רץ בתוך הארגון, קורא רשומות בלבד ולא תוכן שיחות (אי אפשר למפות עמודת טקסט), ומחליף
 כל מזהה בכינוי שמחושב במפתח שנשאר בידי הארגון. ההרצה לא תתחיל בלי אישור בשם (מי אישר, מתי, לאיזו
-מטרה ואיפה זה רץ), תקופת שמירה, ומפתח באורך 16 תווים לפחות. כדאי גם להגדיר `response`: מי
-בודק/ת כל הפניה שנכשלה (תפקיד, לא שם) ותוך כמה ימים מהדוח. בלי זה הדוח אומר במפורש שאף אחד לא
-אחראי/ת לממצאים. אפשר גם להגדיר `parties`: מי מפעיל/ה כל שלב (שליחה, מסירה, שיחה חוזרת, אישור
+מטרה ואיפה זה רץ), תקופת שמירה, מפתח באורך 16 תווים לפחות, ו-`response`: מי בודק/ת כל הפניה
+שנכשלה (תפקיד, לא שם) ותוך כמה ימים מהדוח. אפשר גם להגדיר `parties`: מי מפעיל/ה כל שלב (שליחה, מסירה, שיחה חוזרת, אישור
 לפונה, רשומות), למשל ספק העוזר, צוות שער ההפניות והמרפאה המקבלת.
 
 הדוח פותח בשני רמזורים: האם נמצאה סתירה או הפרת תנאים בהפניות של התקופה, והאם הרשומות מאפשרות
