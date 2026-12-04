@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Monitoring places each finding at the stage where the records show it (monitor version 0.4):
+  dispatch, delivery, call back or confirmation for a failure, records for an undecided check. The
+  optional `parties` block names who runs each stage, so that a service built from several suppliers
+  can pass a finding to the right one. The report counts referrals per stage beside that party and
+  adds the stage to the attention list; it says that a stage is where to look first, not a finding
+  of fault. `results.json` carries the stage on every check that did not pass. Rules and results are
+  unchanged.
 - Monitoring names who acts on failed referrals (monitor version 0.3). The optional `response` block
   in the configuration gives an owner (a role) and the days from the report within which each failed
   referral is reviewed. The report opens its findings with that owner and the number of referrals

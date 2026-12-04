@@ -213,3 +213,33 @@ def test_owner_names_are_escaped_and_days_are_bounded(repo):
     assert "Safety &lt;lead&gt;" in html and "Safety <lead>" not in html
     with pytest.raises(ValidationFailed):
         load_monitor_config(edit(repo, lambda d: d["response"].update(within_days=0)))
+
+
+def test_each_finding_is_placed_at_a_stage_with_its_party(monitored):
+    _, out, r = monitored
+    assert case(r, 13)["authorization"] == ("fail", "acted_after_withdrawal")
+    where = {c["referral"]: {k: v.get("stage") for k, v in c["checks"].items()} for c in r["referrals"]}
+    assert where[CASE[13]]["authorization"] == "dispatch" and where[CASE[23]]["delivery"] == "delivery"
+    assert where[CASE[19]]["callback"] == "callback" and where[CASE[19]]["claim_callback"] == "confirmation"
+    assert where[CASE[31]]["delivery"] == "records" and where[CASE[1]] == dict.fromkeys(where[CASE[1]])  # passes: no stage
+    rows = {s["stage"]: s for s in r["stages"]}
+    assert [s["stage"] for s in r["stages"]] == ["dispatch", "delivery", "callback", "confirmation", "records"]
+    assert {k: v["referrals"] for k, v in rows.items()} == {"dispatch": 3, "delivery": 2, "callback": 3, "confirmation": 4,
+                                                           "records": 6}
+    assert rows["delivery"]["party"] == "Referral gateway team (fictional)" and rows["records"]["party"] is None
+    en, he = ((out / f"report.{lang}.html").read_text(encoding="utf-8") for lang in ("en", "he"))
+    assert "Where the problems show" in en and "not who is at fault" in en and "Referral gateway team (fictional)" in en
+    assert "not named (add parties to the configuration)" in en
+    assert "איפה הבעיות מופיעות" in he and "לא מי אשם/ה" in he
+
+
+def test_parties_are_optional_closed_and_escaped(repo):
+    out = repo / "out"
+    assert main(["monitor", "--config", str(edit(repo, lambda d: d.pop("parties"))), "--out", str(out)]) == 1
+    assert all(s["party"] is None for s in json.loads((out / "results.json").read_text(encoding="utf-8"))["stages"])
+    with pytest.raises(ValidationFailed):
+        load_monitor_config(edit(repo, lambda d: d.update(parties={"model": "Some vendor"})))  # stages are a closed list
+    path = edit(repo, lambda d: d.update(parties={"delivery": "Gateway <ops>"}))
+    assert main(["monitor", "--config", str(path), "--out", str(repo / "o2")]) == 1
+    html = (repo / "o2" / "report.en.html").read_text(encoding="utf-8")
+    assert "Gateway &lt;ops&gt;" in html and "Gateway <ops>" not in html

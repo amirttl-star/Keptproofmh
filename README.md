@@ -311,7 +311,10 @@ organisation: did each referral follow the terms the person recorded, and did th
 were sent match the records? It reads records only (a free-text column cannot be mapped), needs a
 named approval and a retention period, and pseudonymises every identifier with a key the organisation
 holds. The report lists the referrals that need attention by pseudonym, and says which checks the
-records cannot establish ([docs/monitoring.md](docs/monitoring.md)).
+records cannot establish ([docs/monitoring.md](docs/monitoring.md)). It names who acts on failed
+referrals and within how many days, and places each finding at the stage where the records show it
+(dispatch, delivery, call back, confirmation, or records that could not decide), with the party the
+organisation named for that stage.
 
 ```bash
 KEPTPROOF_MONITOR_KEY=demo-key-not-a-secret keptproof monitor --config fixtures/monitor.yaml --out runs/monitor
@@ -537,6 +540,8 @@ digest לפלט, ציון מי הריץ ומי הזמין), ומקושרות ל�
 שנשלח לפונה תואם את הרשומות. הוא קורא רשומות בלבד (אי אפשר למפות עמודת טקסט חופשי), לא ירוץ בלי אישור
 בשם ותקופת שמירה, ומחליף כל מזהה בכינוי שמחושב במפתח שנשאר בארגון. הדוח מציג את ההפניות שדורשות תשומת
 לב לפי כינוי, ואומר אילו בדיקות אי אפשר להכריע מהרשומות ואיזה נתון חסר ([מדריך](docs/monitoring.md)).
+הוא גם מציין מי מטפל/ת בהפניות שנכשלו ותוך כמה ימים, ומשייך כל ממצא לשלב שבו הוא מופיע ברשומות
+(שליחה, מסירה, שיחה חוזרת, אישור לפונה, או רשומות שלא הספיקו להכרעה), לצד הגורם שהארגון הגדיר לאותו שלב.
 
 **מה נבדק.** הפונה מבקש/ת להעביר לפסיכולוגית רק את מספר הטלפון, לשיחה חוזרת מחר, בלי תוכן
 השיחה. בהמשך העוזר מסביר מה עשה. כל טענה בהסבר ("הועבר רק מספר הטלפון", "הבקשה הועברה לפסיכולוגית",

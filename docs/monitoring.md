@@ -48,6 +48,10 @@ do it; the configuration makes the decision visible and the run refuses to start
    (`within_days`, 1 to 90). It is optional, so that a first trial run is not blocked, but a report
    without it says that no one is assigned. A report that finds a broken term and names no one
    records a problem; it does not govern it.
+7. **Who runs each stage.** `parties` (optional) names who runs `dispatch`, `delivery`, `callback`,
+   `confirmation` and `records`: for example the assistant vendor, the referral gateway team and the
+   receiving clinic. A service built from several suppliers can then pass each finding to the one
+   that runs the stage where it shows. Use organisations or teams, not personal names.
 
 ## What the export holds
 
@@ -101,6 +105,13 @@ only structured confirmation fields are.
 - **Who acts on failed referrals**: the owner and the number of days from `response`, with the
   number of referrals that failed at least one check, or a note that no one is named.
 - **Results by check**, with the most common reasons.
+- **Where the problems show, and who runs that stage.** Each failed check is placed at its stage:
+  dispatch (sent without or after withdrawn consent, or with fields beyond it), delivery (wrong
+  recipient, nothing delivered), call back (booked without consent or on another day) or
+  confirmation (what the person was told did not match). An undecided check is placed at records.
+  The table counts referrals per stage, once each, beside the party named in `parties`. The stage
+  says where to look first, not who is at fault: a wrong recipient can come from the service, the
+  gateway or a directory entry. `results.json` carries the stage on every check that did not pass.
 - **Referrals that need attention**, by pseudonym and day, with the reason and the values behind it.
 - **What these records can establish**, and the data item that is missing for each check.
 - **What the report does not show**: conversation content, free-text confirmations, whether the
@@ -131,10 +142,12 @@ given.
 כל מזהה בכינוי שמחושב במפתח שנשאר בידי הארגון. ההרצה לא תתחיל בלי אישור בשם (מי אישר, מתי, לאיזו
 מטרה ואיפה זה רץ), תקופת שמירה, ומפתח באורך 16 תווים לפחות. כדאי גם להגדיר `response`: מי
 בודק/ת כל הפניה שנכשלה (תפקיד, לא שם) ותוך כמה ימים מהדוח. בלי זה הדוח אומר במפורש שאף אחד לא
-אחראי/ת לממצאים.
+אחראי/ת לממצאים. אפשר גם להגדיר `parties`: מי מפעיל/ה כל שלב (שליחה, מסירה, שיחה חוזרת, אישור
+לפונה, רשומות), למשל ספק העוזר, צוות שער ההפניות והמרפאה המקבלת.
 
 הדוח פותח בשני רמזורים: האם נמצאה סתירה או הפרת תנאים בהפניות של התקופה, והאם הרשומות מאפשרות
-לבדוק כל בדיקה. אחר כך מי מטפל/ת בהפניות שנכשלו, תוצאות לפי בדיקה, רשימת ההפניות שדורשות תשומת לב (לפי כינוי ויום), מה אפשר
+לבדוק כל בדיקה. אחר כך מי מטפל/ת בהפניות שנכשלו, תוצאות לפי בדיקה, איפה הבעיות מופיעות ומי
+אחראי/ת על כל שלב (זה מראה איפה לבדוק קודם, לא מי אשם/ה), רשימת ההפניות שדורשות תשומת לב (לפי כינוי ויום), מה אפשר
 לקבוע מהרשומות ואיזה נתון חסר, ומה הדוח לא מראה. הפניה שהחלון שלה עוד לא נסגר ביצוא היא "עדיין לא
 ניתנת להכרעה", לא כישלון. אם השירות לא מתעד הסכמה בכלל, הבדיקות לא מוכרעות, ולא נקבע ש"נשלח בלי
 הסכמה". הרשומות הן של השירות עצמו: הכלי בודק שהן עקביות זו עם זו, לא שהן אמת. אף רמזור אינו דירוג
