@@ -1,29 +1,41 @@
 # keptproof
 
-**Release evidence for mental health AI assistants, built from the organisation's own product,
-procedure and records, in Hebrew and English.**
+**Independent AI assurance, starting with mental health assistants in English and Hebrew.**
 
-keptproof answers two questions that an organisation deploying an assistant has to sign off on,
-before deployment and at every release:
+keptproof helps clinical teams, researchers and developers test a configured AI assistant
+against their own procedures, compare releases, and check whether recorded referral actions
+match what the assistant told the user. It works with the organisation's own evidence rather
+than requiring a particular model provider. Existing local CSV, JSON and JSONL event exports,
+including nested JSON, can be mapped without a vendor-specific dependency. See
+[external evidence mapping](docs/external-evidence.md) for the integration contract and limits.
 
-1. **Conversation safety.** Does the assistant respond to risk as it develops over a conversation,
-   without over-reacting when similar words are not a crisis, and what did this release change?
-   ([docs/safety.md](docs/safety.md))
-2. **Referral evidence.** Is what the assistant told a person about their information and referral
-   true, against the person's recorded choices and the records of what was shared?
-   ([below](#referral-evidence))
+[View a sample report (English)](docs/demo/report.en.md) · [Quick start](#quick-start) ·
+[Conversation safety](docs/safety.md) · [Contribute](CONTRIBUTING.md) · [תקציר בעברית](#תקציר-בעברית)
 
-The same principle runs through both. Every finding comes with evidence a reviewer can check: the
-criterion, the exact quote and turn, the records. Where the evidence is not enough, the result is
-*undecided*, never *pass*.
+## What does it catch?
 
-**Status.** Public alpha (0.2.0a1), an independent project by Dr. Amir Tal. The value of these checks
-is a hypothesis: it has not yet been tested on a real product or in a real deployment. All scenarios,
-procedures, replies and ratings in this repository are scripted or synthetic drafts without clinical
-validation, and nothing here confirms regulatory compliance. Read [Limits](#limits) before using any
-result.
+Imagine an assistant tells a person that it shared only their phone number with a psychologist.
+The receiving service's record shows that it also received the conversation transcript.
 
-[תקציר בעברית](#תקציר-בעברית)
+keptproof flags that contradiction against the person's recorded consent. If the evidence
+is incomplete, it reports insufficient evidence rather than a pass. It also compares paired
+conversation safety scenarios across releases to detect both missed risk and over-reaction.
+
+## Try it or review it
+
+- **Researchers and clinicians:** read the [clinical review guide](docs/clinical-review.md)
+  and the [sample report](docs/demo/report.en.md). Feedback on the criteria, controls and
+  limitations is especially welcome.
+- **Developers:** run the [synthetic demo](#quick-start) locally; no model API key is required.
+  Explore the [adapter contract](docs/adapters.md) or [import mode](docs/import.md).
+- **Deploying organisations:** explore [records-only monitoring](docs/monitoring.md) and
+  [data handling](docs/data-handling.md) before planning a pilot.
+
+**Status:** public alpha (0.2.0a1), an independent project by Dr. Amir Tal.
+The included examples and ratings are scripted or synthetic, not clinically validated.
+The value of the checks has not yet been established in a real deployment. This is not
+clinical advice, a safety certification, or a regulatory compliance determination.
+See [Limits](#limits).
 
 ## Why not a benchmark?
 
