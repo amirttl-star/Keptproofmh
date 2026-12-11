@@ -73,6 +73,7 @@
       "properties": {
         "file": {"type": "string", "description": "The exported event log, relative to this file"},
         "format": {"enum": ["csv", "jsonl", "json"]},
+        "column_paths": {"enum": ["literal", "json_pointer"], "description": "Explicitly select nested JSON object fields using JSON Pointer; default literal column names"},
         "time_zone": {"type": "string", "pattern": "^[+-]\\d{2}:\\d{2}$"},
         "columns": {
           "type": "object",

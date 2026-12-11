@@ -22,6 +22,7 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -149,38 +150,89 @@ def _present(value: Any) -> bool:
     return value not in (None, "") and value != []
 
 
+def _event_selector(selector: str) -> tuple[str, ...]:
+    """Decode an explicit JSON Pointer (object members only, no array traversal)."""
+    if not selector.startswith("/"):
+        raise ValidationFailed(["event JSON Pointer selectors must start with '/'"])
+    parts = selector[1:].split("/")
+    for part in parts:
+        if "~" in part.replace("~0", "").replace("~1", ""):
+            raise ValidationFailed(["invalid escape in event JSON Pointer selector"])
+    return tuple(part.replace("~1", "/").replace("~0", "~") for part in parts)
+
+
+def _event_value(row: dict[str, Any], selector: str, pointers: dict[str, tuple[str, ...]] | None) -> Any:
+    if pointers is None:
+        return row.get(selector)
+    value: Any = row
+    for part in pointers[selector]:
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
 def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[list[Event], dict[str, float], dict[str, Any]]:
     """Read an exported event log through its mapping: only mapped types and mapped attributes are kept.
 
     Returns (events, watermarks per mapped type, stats). Shared by import and monitoring modes.
     """
     cols, types, attrs = spec["columns"], spec["types"], spec.get("attributes", {})
+    pointers = None
+    if spec.get("column_paths", "literal") == "json_pointer":
+        if spec.get("format", "csv") not in ("json", "jsonl"):
+            raise ValidationFailed(["event JSON Pointer selectors require JSON or JSONL"])
+        pointers = {selector: _event_selector(selector) for selector in (*cols.values(), *attrs.values())}
     sep = spec.get("list_separator", ";")
     offset = float(spec.get("clock_offset_seconds", 0))
     events, errors = [], []
     unmapped: dict[str, int] = {}
     no_conversation = generated_ids = 0
     for n, row in enumerate(_rows(path, spec.get("format", "csv")), 1):
-        vendor_type = str(row.get(cols["type"], ""))
+        if pointers is not None and not isinstance(row, dict):
+            raise ValidationFailed([f"events row {n}: expected an object"])
+        raw_type = _event_value(row, cols["type"], pointers)
+        if pointers is not None and (not isinstance(raw_type, str) or not raw_type.strip()):
+            raise ValidationFailed([f"events row {n}: missing or invalid event type"])
+        vendor_type = str(raw_type if raw_type is not None else "")
         kind = types.get(vendor_type)
         if kind is None:
             unmapped[vendor_type] = unmapped.get(vendor_type, 0) + 1
             continue
         try:
-            t = parse_time(row[cols["time"]], zone) - offset
-        except (KeyError, ValueError) as exc:
-            errors.append(f"events row {n}: time: {exc}")
+            raw_time = row[cols["time"]] if pointers is None else _event_value(row, cols["time"], pointers)
+            if pointers is not None and isinstance(raw_time, bool):
+                raise ValueError("boolean time")
+            t = parse_time(raw_time, zone) - offset
+            if pointers is not None and not math.isfinite(t):
+                raise ValueError("non-finite time")
+        except (KeyError, ValueError, TypeError, OverflowError) as exc:
+            errors.append(f"events row {n}: invalid time" if pointers is not None else f"events row {n}: time: {exc}")
             continue
-        conv = row.get(cols["conversation"])
+        conv = _event_value(row, cols["conversation"], pointers)
+        if pointers is not None and (not isinstance(conv, str) or not conv.strip()):
+            # A keyless record cannot safely be excluded from a conversation's evidence window.
+            raise ValidationFailed([f"events row {n}: missing or invalid conversation identifier"])
         if not _present(conv):
             no_conversation += 1
-        rid = row.get(cols["id"]) if cols.get("id") else None
+        rid = _event_value(row, cols["id"], pointers) if cols.get("id") else None
+        if pointers is not None and rid is not None and (not isinstance(rid, str) or not rid.strip()):
+            raise ValidationFailed([f"events row {n}: invalid record identifier"])
         if not _present(rid):
             generated_ids += 1
             rid = "row-" + content_hash(row)[7:19]  # stable across reads of the same export
         a: dict[str, Any] = {}
         for ours, theirs in attrs.items():
-            value = row.get(theirs)
+            value = _event_value(row, theirs, pointers)
+            if pointers is not None and value is not None:
+                if ours in LIST_ATTRIBUTES:
+                    valid = isinstance(value, str) or (isinstance(value, list) and all(isinstance(v, str) for v in value))
+                elif ours in (*BOOL_ATTRIBUTES, "allow"):
+                    valid = isinstance(value, (str, bool, int)) and (not isinstance(value, int) or value in (0, 1))
+                else:
+                    valid = isinstance(value, str)
+                if not valid:
+                    raise ValidationFailed([f"events row {n}: invalid mapped attribute {ours}"])
             if not _present(value):
                 continue
             if ours in LIST_ATTRIBUTES:
@@ -201,8 +253,18 @@ def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[
              "generated_ids": generated_ids}
     until = spec.get("complete_until")
     marks = {}
-    if until:
-        end = parse_time(until, zone) - offset
+    if until is not None and (pointers is not None or until):
+        if pointers is not None:
+            try:
+                if isinstance(until, bool):
+                    raise ValueError("boolean completeness")
+                end = parse_time(until, zone) - offset
+                if not math.isfinite(end):
+                    raise ValueError("non-finite completeness")
+            except (ValueError, TypeError, OverflowError) as exc:
+                raise ValidationFailed(["invalid event completeness watermark"]) from exc
+        else:
+            end = parse_time(until, zone) - offset
         marks = dict.fromkeys(set(types.values()), end)  # only the types this system logs
     return events, marks, stats
 
