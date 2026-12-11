@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import re
+import shutil
 import string
 from pathlib import Path
 from typing import Any
@@ -71,6 +72,35 @@ def file_hash(path: Path) -> str:
 
 def without(data: dict, *keys: str) -> dict:
     return {k: v for k, v in data.items() if k not in keys}
+
+
+# ------------------------------------------------------------------ output folders
+
+
+def start_output(out_dir: Path, run_id: str, overwrite: bool) -> Path:
+    """Check the output folder and return a fresh temporary folder beside it.
+
+    --overwrite replaces only an earlier keptproof output (a folder with manifest.json), never a
+    folder that may hold someone's other files.
+    """
+    if out_dir.exists() and any(out_dir.iterdir()):
+        if not overwrite:
+            raise FileExistsError(f"{out_dir} is not empty; choose a new folder or pass --overwrite")
+        if not (out_dir / "manifest.json").is_file():
+            raise FileExistsError(f"{out_dir} holds no manifest.json, so it is not a keptproof output; "
+                                  "--overwrite replaces only earlier outputs. Choose a new folder.")
+    tmp = out_dir.with_name(f".{out_dir.name}.tmp-{run_id}")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True)
+    return tmp
+
+
+def finish_output(tmp: Path, out_dir: Path) -> None:
+    """Put the finished outputs in place of the folder checked by start_output."""
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    tmp.replace(out_dir)
 
 
 # ------------------------------------------------------------------ redaction

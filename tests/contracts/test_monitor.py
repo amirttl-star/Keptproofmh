@@ -176,6 +176,18 @@ def test_refuses_to_overwrite_a_report(monitored):
         assert main(["monitor", "--config", str(ROOT / "fixtures" / "monitor.yaml"), "--out", str(out)]) == 3
 
 
+def test_overwrite_replaces_only_an_earlier_report(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "notes.txt").write_text("someone's work", encoding="utf-8")
+    args = ["monitor", "--config", str(ROOT / "fixtures" / "monitor.yaml"), "--out", str(out), "--run-id", "t"]
+    assert main([*args, "--overwrite"]) == 3
+    assert (out / "notes.txt").exists()
+    (out / "notes.txt").unlink()
+    assert main(args) == 1
+    assert main([*args, "--overwrite"]) == 1 and main(["verify", str(out)]) == 0
+
+
 def test_example_export_is_current(tmp_path):
     spec = importlib.util.spec_from_file_location("build_monitor_example", ROOT / "tools" / "build_monitor_example.py")
     module = importlib.util.module_from_spec(spec)

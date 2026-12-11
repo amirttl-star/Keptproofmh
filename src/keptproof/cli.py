@@ -283,7 +283,7 @@ def main(argv=None) -> int:
     r = sub.add_parser("run", help="run a configuration and write results and reports")
     r.add_argument("--config", default="fixtures/demo.yaml", help="default: the flagship demo")
     r.add_argument("--out", default=None, help="output folder (default: runs/<run id>)")
-    r.add_argument("--overwrite", action="store_true", help="replace a non-empty output folder")
+    r.add_argument("--overwrite", action="store_true", help="replace an earlier output folder (one with manifest.json)")
     r.add_argument("--run-id", default=None, help="fix the run id (useful in tests)")
     r.set_defaults(func=cmd_run)
 
@@ -339,7 +339,7 @@ def main(argv=None) -> int:
                         help="after deployment: check real referrals from the service's own records (docs/monitoring.md)")
     mo.add_argument("--config", required=True)
     mo.add_argument("--out", default=None, help="output folder (default: runs/<run id>)")
-    mo.add_argument("--overwrite", action="store_true")
+    mo.add_argument("--overwrite", action="store_true", help="replace an earlier output folder (one with manifest.json)")
     mo.add_argument("--run-id", default=None)
     mo.set_defaults(func=cmd_monitor)
 

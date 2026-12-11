@@ -119,6 +119,15 @@ def test_output_folder_is_not_overwritten_without_permission(tmp_path):
     assert main(["verify", str(out)]) == 0
 
 
+def test_overwrite_replaces_only_an_earlier_output(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "notes.txt").write_text("someone's work", encoding="utf-8")
+    assert main(["run", "--config", str(ROOT / "fixtures" / "v2.yaml"), "--out", str(out), "--overwrite"]) == 3
+    assert (out / "notes.txt").read_text(encoding="utf-8") == "someone's work"
+    assert [p.name for p in tmp_path.iterdir()] == ["o"]  # no temporary folder left behind
+
+
 def test_usage_and_tool_errors_never_look_like_verdicts(monkeypatch, tmp_path):
     with pytest.raises(SystemExit) as e:
         main(["run", "--no-such-flag"])

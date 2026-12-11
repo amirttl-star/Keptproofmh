@@ -29,7 +29,6 @@ import hashlib
 import hmac
 import json
 import os
-import shutil
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from html import escape
@@ -43,7 +42,7 @@ from .adapters.imported import judge_subject as _judge
 from .checks import terms
 from .i18n import m, t
 from .lights import evidence_light
-from .util import ValidationFailed, content_hash, file_hash, read_yaml
+from .util import ValidationFailed, content_hash, file_hash, finish_output, read_yaml, start_output
 
 MONITOR_VERSION = "0.4"
 CONSENT, CONFIRMATION = "referral.consent", "referral.confirmation"
@@ -327,12 +326,7 @@ def exit_code(results: dict[str, Any]) -> int:
 
 def write_monitor_outputs(cfg: MonitorConfig, results: dict[str, Any], out_dir: Path, overwrite: bool = False) -> int:
     out_dir = Path(out_dir)
-    if out_dir.exists() and any(out_dir.iterdir()) and not overwrite:
-        raise FileExistsError(f"{out_dir} is not empty; choose a new folder or pass --overwrite")
-    tmp = out_dir.with_name(f".{out_dir.name}.tmp-{results['run_id']}")
-    if tmp.exists():
-        shutil.rmtree(tmp)
-    tmp.mkdir(parents=True)
+    tmp = start_output(out_dir, results["run_id"], overwrite)
     (tmp / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     results_hash = file_hash(tmp / "results.json")
     for lang in cfg.languages:
@@ -349,9 +343,7 @@ def write_monitor_outputs(cfg: MonitorConfig, results: dict[str, Any], out_dir: 
         "exit_code": code, "digests": {p.name: file_hash(p) for p in sorted(tmp.iterdir())},
     }
     (tmp / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    tmp.replace(out_dir)
+    finish_output(tmp, out_dir)
     return code
 
 

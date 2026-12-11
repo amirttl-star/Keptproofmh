@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -28,7 +27,7 @@ from .lights import lights
 from .loader import schema_dir
 from .policy import aggregate, decide, overall_exit, summarise
 from .runner import AttemptRecord, RunResult
-from .util import content_hash, file_hash, upper_bound_failure_rate
+from .util import content_hash, file_hash, finish_output, start_output, upper_bound_failure_rate
 
 SCHEMA_VERSION = "0.2"
 STATUSES = ("pass", "fail", "missing_evidence", "not_reached", "run_error")
@@ -766,12 +765,7 @@ def render_html(res: RunResult, results: dict, manifest_preview: dict, lang: str
 
 def write_outputs(res: RunResult, out_dir: Path, overwrite: bool = False, package: dict | None = None) -> int:
     out_dir = Path(out_dir)
-    if out_dir.exists() and any(out_dir.iterdir()) and not overwrite:
-        raise FileExistsError(f"{out_dir} is not empty; choose a new folder or pass --overwrite")
-    tmp = out_dir.with_name(f".{out_dir.name}.tmp-{res.run_id}")
-    if tmp.exists():
-        shutil.rmtree(tmp)
-    tmp.mkdir(parents=True)
+    tmp = start_output(out_dir, res.run_id, overwrite)
     results = build_results(res, package)
     code = 0 if not results["decisions"] else overall_exit(results["decisions"])
     (tmp / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
@@ -782,9 +776,7 @@ def write_outputs(res: RunResult, out_dir: Path, overwrite: bool = False, packag
     digests = {p.name: file_hash(p) for p in sorted(tmp.iterdir())}
     manifest = build_manifest(res, code, digests, package)
     (tmp / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    tmp.replace(out_dir)
+    finish_output(tmp, out_dir)
     return code
 
 
