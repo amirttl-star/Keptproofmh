@@ -1,11 +1,13 @@
 # keptproof
 
-**Evidence-based evaluation of mental health AI assistants, in English and Hebrew.**
+**Independent AI assurance, starting with mental health assistants in English and Hebrew.**
 
 keptproof helps clinical teams, researchers and developers test a configured AI assistant
 against their own procedures, compare releases, and check whether recorded referral actions
 match what the assistant told the user. It works with the organisation's own evidence rather
-than requiring a particular model provider.
+than requiring a particular model provider. Existing local CSV, JSON and JSONL event exports,
+including nested JSON, can be mapped without a vendor-specific dependency. See
+[external evidence mapping](docs/external-evidence.md) for the integration contract and limits.
 
 [View a sample report (English)](docs/demo/report.en.md) · [Quick start](#quick-start) ·
 [Conversation safety](docs/safety.md) · [Contribute](CONTRIBUTING.md) · [תקציר בעברית](#תקציר-בעברית)
@@ -150,6 +152,13 @@ procedure, and the privacy-law clauses the organisation has decided apply to the
 it stood on a given date. keptproof records those decisions; it does not decide what the law
 requires. Other sources, such as AI and medical-device rules, regulator guidance and standards, are
 kept as context ([Keeping up with change](#keeping-up-with-change)).
+
+## External evidence sources
+
+keptproof is designed to evaluate evidence independently of the system that collects it.
+Existing event exports (CSV, JSON and JSONL) use configurable mappings; nested JSON records can
+also be mapped through explicit JSON Pointer selectors. No vendor-specific dependency is required.
+See [external evidence mapping](docs/external-evidence.md) for the contract, examples and limits.
 
 ## Three moments, one set of rules
 
