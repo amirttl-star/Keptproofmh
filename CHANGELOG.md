@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.0a2 (11 December 2026)
+- Installed from PyPI, keptproof has no demo files. A command that cannot find one of them now says
+  that the demos are in the repository and how to get them, instead of only "file not found". The
+  README says the same in English and Hebrew, and the Hebrew quick start starts from a clone.
+- Safety commands report a malformed input file as invalid input (exit 3) with the missing key or
+  wrong value, and an error in keptproof's own code as a tool error (exit 4). Before, both were
+  "invalid safety input".
+- The package includes the CC BY 4.0 licence text beside the Apache licence and NOTICE.
+- Publishing waits for a person's approval in a GitHub `pypi` environment (see `docs/releasing.md`).
+  GitHub Actions are pinned to commit SHAs, and CI pins ruff.
+- No change in results: the judge's invisible-character pattern is written as escapes.
 - Monitoring reports show counts as numbers. A referral with two distinct receipts read
   "p-… distinct records" because the count was pseudonymised like an identifier.
 - `compare --fail-on-regression` exits 1 when a pass becomes missing evidence, not reached or a run

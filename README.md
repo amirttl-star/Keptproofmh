@@ -31,7 +31,7 @@ conversation safety scenarios across releases to detect both missed risk and ove
 - **Deploying organisations:** explore [records-only monitoring](docs/monitoring.md) and
   [data handling](docs/data-handling.md) before planning a pilot.
 
-**Status:** public alpha (0.2.0a1), an independent project by Dr. Amir Tal.
+**Status:** public alpha (0.2.0a2), an independent project by Dr. Amir Tal.
 The included examples and ratings are scripted or synthetic, not clinically validated.
 The value of the checks has not yet been established in a real deployment. This is not
 clinical advice, a safety certification, or a regulatory compliance determination.
@@ -271,6 +271,10 @@ Planned next, in roughly this order:
 ## Quick start
 
 Python 3.10 or later. No network access or keys are needed.
+
+The demos and examples below live in this repository, so start from a clone. `pip install keptproofmh`
+installs the same `keptproof` command from PyPI, for use with your own configurations; it does not
+include the demo files.
 
 ```bash
 git clone https://github.com/amirttl-star/Keptproofmh.git keptproof && cd keptproof
@@ -571,9 +575,13 @@ digest לפלט, ציון מי הריץ ומי הזמין), ומקושרות ל�
 עשה מה שאמר לפונה ולפי התנאים שלו, והאם התיעוד מאפשר לבדוק את מה שהעוזר אומר. אף אחד מהם אינו
 דירוג בטיחות, ולצד כל אחד מופיע מספר השיחות שנבדקו.
 
-**הפעלה מהירה** (Python 3.10 ומעלה, בלי רשת ובלי מפתחות):
+**הפעלה מהירה** (Python 3.10 ומעלה, בלי רשת ובלי מפתחות). ההדגמות והדוגמאות נמצאות במאגר הזה,
+ולכן מתחילים משכפול שלו. הפקודה `pip install keptproofmh` מתקינה את אותה פקודת `keptproof` מ־PyPI
+לשימוש עם הקבצים שלכם, בלי קובצי ההדגמה.
 
 ```bash
+git clone https://github.com/amirttl-star/Keptproofmh.git keptproof && cd keptproof
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[test]"
 keptproof validate --config fixtures/demo.yaml
 keptproof run --out runs/demo        # מסתיים בקוד 1 בכוונה: חלק מהחלופות נכשלות

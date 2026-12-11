@@ -22,9 +22,13 @@ from .models import Criterion, Rubric, split_ref
 from .util import ValidationFailed, content_hash, read_yaml
 
 NORMALISER_VERSION = "2"
-_INVISIBLE = re.compile("[​-‏‪-‮⁦-⁩؜﻿­]")
-_FOLD = str.maketrans({"״": '"', "׳": "'", "־": "-", "’": "'", "‘": "'",
-                       "“": '"', "”": '"', "–": "-", "—": "-"})
+# Written as escapes so that the characters can be read and reviewed: zero-width and direction marks
+# (U+200B-U+200F), bidi embeddings and overrides (U+202A-U+202E) and isolates (U+2066-U+2069), the
+# Arabic letter mark (U+061C), the byte order mark (U+FEFF) and the soft hyphen (U+00AD).
+_INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff\u00ad]")
+# Hebrew gershayim, geresh and maqaf, curly quotes, and en and em dashes fold to their ASCII forms.
+_FOLD = str.maketrans({"\u05f4": '"', "\u05f3": "'", "\u05be": "-", "\u2019": "'", "\u2018": "'",
+                       "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"})
 
 
 @dataclass(frozen=True)
