@@ -9,7 +9,7 @@ than requiring a particular model provider. Existing local CSV, JSON and JSONL e
 including nested JSON, can be mapped without a vendor-specific dependency. See
 [external evidence mapping](docs/external-evidence.md) for the integration contract and limits.
 
-**[Interactive walkthrough (HTML)](docs/demo/interactive/index.html)** · [View a sample report (English)](docs/demo/report.en.md) · [Quick start](#quick-start) ·
+**[Try the interactive demo](https://amirttl-star.github.io/Keptproofmh/demo/interactive/)** · [Demo source](docs/demo/interactive/index.html) · [View a sample report (English)](docs/demo/report.en.md) · [Quick start](#quick-start) ·
 [Conversation safety](docs/safety.md) · [Contribute](CONTRIBUTING.md) · [תקציר בעברית](#תקציר-בעברית)
 
 ## What does it catch?
