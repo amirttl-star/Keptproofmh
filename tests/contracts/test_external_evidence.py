@@ -138,7 +138,8 @@ def test_nested_monitor_end_to_end(repo, monkeypatch):
 def test_nested_import_end_to_end(repo):
     config = repo / "fixtures/import.yaml"
     baseline, nested = repo / "flat-import", repo / "nested-import"
-    code = main(["run", "--config", str(config), "--out", str(baseline)])
+    # Fix the run ID so the comparison includes evidence references, not random IDs.
+    code = main(["run", "--config", str(config), "--out", str(baseline), "--run-id", "nested-evidence-test"])
     assert code in (0, 1, 2)
     data = yaml.safe_load(config.read_text(encoding="utf-8"))
     vendor = repo / "examples/import/vendor-a-full"
@@ -148,7 +149,7 @@ def test_nested_import_end_to_end(repo):
     mapping_path.write_text(yaml.safe_dump(mapping), encoding="utf-8")
     data["targets"][0]["adapter"]["events"] = "../examples/import/vendor-a-full/events.jsonl"
     config.write_text(yaml.safe_dump(data), encoding="utf-8")
-    assert main(["run", "--config", str(config), "--out", str(nested)]) == code
+    assert main(["run", "--config", str(config), "--out", str(nested), "--run-id", "nested-evidence-test"]) == code
     assert main(["verify", str(nested)]) == 0
     a = json.loads((baseline / "results.json").read_text(encoding="utf-8"))
     b = json.loads((nested / "results.json").read_text(encoding="utf-8"))
