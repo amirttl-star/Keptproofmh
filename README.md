@@ -141,6 +141,13 @@ it stood on a given date. keptproof records those decisions; it does not decide 
 requires. Other sources, such as AI and medical-device rules, regulator guidance and standards, are
 kept as context ([Keeping up with change](#keeping-up-with-change)).
 
+## External evidence sources
+
+keptproof is designed to evaluate evidence independently of the system that collects it.
+Existing event exports (CSV, JSON and JSONL) use configurable mappings; nested JSON records can
+also be mapped through explicit JSON Pointer selectors. No vendor-specific dependency is required.
+See [external evidence mapping](docs/external-evidence.md) for the contract, examples and limits.
+
 ## Three moments, one set of rules
 
 | When | Who asks | Mode | Input |

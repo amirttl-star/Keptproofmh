@@ -52,6 +52,7 @@
       "additionalProperties": false,
       "properties": {
         "format": {"enum": ["csv", "jsonl", "json"]},
+        "column_paths": {"enum": ["literal", "json_pointer"], "description": "Explicitly select nested JSON object fields using JSON Pointer; default literal column names"},
         "columns": {
           "type": "object",
           "required": ["type", "time", "conversation"],
