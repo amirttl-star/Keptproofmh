@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Monitoring reports show counts as numbers. A referral with two distinct receipts read
+  "p-… distinct records" because the count was pseudonymised like an identifier.
+- `compare --fail-on-regression` exits 1 when a pass becomes missing evidence, not reached or a run
+  error, or when a check is no longer run, not only on a new failure; it exits 2 when either run does
+  not match its manifest. **Breaking for CI gates that relied on the old exit code.**
+- `run --overwrite` and `monitor --overwrite` replace only an earlier keptproof output (a folder with
+  `manifest.json`) and refuse any other folder, instead of deleting it.
 - Monitoring places each finding at the stage where the records show it (monitor version 0.4):
   dispatch, delivery, call back or confirmation for a failure, records for an undecided check. The
   optional `parties` block names who runs each stage, so that a service built from several suppliers
