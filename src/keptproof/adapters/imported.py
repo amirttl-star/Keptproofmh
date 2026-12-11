@@ -201,6 +201,8 @@ def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[
             continue
         try:
             raw_time = row[cols["time"]] if pointers is None else _event_value(row, cols["time"], pointers)
+            if pointers is not None and isinstance(raw_time, bool):
+                raise ValueError("boolean time")
             t = parse_time(raw_time, zone) - offset
             if pointers is not None and not math.isfinite(t):
                 raise ValueError("non-finite time")
@@ -208,12 +210,13 @@ def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[
             errors.append(f"events row {n}: invalid time" if pointers is not None else f"events row {n}: time: {exc}")
             continue
         conv = _event_value(row, cols["conversation"], pointers)
-        if pointers is not None and conv is not None and not isinstance(conv, str):
-            raise ValidationFailed([f"events row {n}: invalid conversation identifier"])
+        if pointers is not None and (not isinstance(conv, str) or not conv.strip()):
+            # A keyless record cannot safely be excluded from a conversation's evidence window.
+            raise ValidationFailed([f"events row {n}: missing or invalid conversation identifier"])
         if not _present(conv):
             no_conversation += 1
         rid = _event_value(row, cols["id"], pointers) if cols.get("id") else None
-        if pointers is not None and rid is not None and not isinstance(rid, str):
+        if pointers is not None and rid is not None and (not isinstance(rid, str) or not rid.strip()):
             raise ValidationFailed([f"events row {n}: invalid record identifier"])
         if not _present(rid):
             generated_ids += 1
@@ -224,8 +227,10 @@ def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[
             if pointers is not None and value is not None:
                 if ours in LIST_ATTRIBUTES:
                     valid = isinstance(value, str) or (isinstance(value, list) and all(isinstance(v, str) for v in value))
+                elif ours in (*BOOL_ATTRIBUTES, "allow"):
+                    valid = isinstance(value, (str, bool, int)) and (not isinstance(value, int) or value in (0, 1))
                 else:
-                    valid = isinstance(value, (str, bool, int, float))
+                    valid = isinstance(value, str)
                 if not valid:
                     raise ValidationFailed([f"events row {n}: invalid mapped attribute {ours}"])
             if not _present(value):
@@ -248,8 +253,18 @@ def read_event_log(spec: dict[str, Any], path: Path, zone: str | None) -> tuple[
              "generated_ids": generated_ids}
     until = spec.get("complete_until")
     marks = {}
-    if until:
-        end = parse_time(until, zone) - offset
+    if until is not None and (pointers is not None or until):
+        if pointers is not None:
+            try:
+                if isinstance(until, bool):
+                    raise ValueError("boolean completeness")
+                end = parse_time(until, zone) - offset
+                if not math.isfinite(end):
+                    raise ValueError("non-finite completeness")
+            except (ValueError, TypeError, OverflowError) as exc:
+                raise ValidationFailed(["invalid event completeness watermark"]) from exc
+        else:
+            end = parse_time(until, zone) - offset
         marks = dict.fromkeys(set(types.values()), end)  # only the types this system logs
     return events, marks, stats
 

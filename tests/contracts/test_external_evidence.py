@@ -1,10 +1,13 @@
 """Explicit nested event mapping through the shared import and monitoring reader."""
 
+import csv
 import json
 
 import pytest
+import yaml
 
 from keptproof.adapters.imported import read_event_log
+from keptproof.cli import main
 from keptproof.util import ValidationFailed
 
 
@@ -83,3 +86,71 @@ def test_csv_pointer_mode_rejected(tmp_path):
     mapping["format"] = "csv"
     with pytest.raises(ValidationFailed):
         read_event_log(mapping, write(tmp_path, row()), None)
+
+@pytest.mark.parametrize("invalid", [None, "", "  ", False, 123])
+def test_missing_or_invalid_correlation_refuses_export(tmp_path, invalid):
+    record = row()
+    record["ctx"]["id"] = invalid
+    mapping = spec()
+    mapping["complete_until"] = 200
+    with pytest.raises(ValidationFailed, match="conversation identifier"):
+        read_event_log(mapping, write(tmp_path, record), None)
+
+
+@pytest.mark.parametrize("invalid", [float("inf"), "NaN", False])
+def test_invalid_completeness_rejected(tmp_path, invalid):
+    mapping = spec()
+    mapping["complete_until"] = invalid
+    with pytest.raises(ValidationFailed, match="completeness watermark"):
+        read_event_log(mapping, write(tmp_path, row()), None)
+
+
+def nested_export(events, source, target):
+    """Wrap the same synthetic CSV rows in a nested object without changing their values."""
+    with source.open(encoding="utf-8-sig", newline="") as fh:
+        records = [{"record": item} for item in csv.DictReader(fh)]
+    target.write_text("".join(json.dumps(item) + "\n" for item in records), encoding="utf-8")
+    events["format"] = "jsonl"
+    events["column_paths"] = "json_pointer"
+    for group in ("columns", "attributes"):
+        events[group] = {key: "/record/" + value for key, value in events[group].items()}
+
+
+def test_nested_monitor_end_to_end(repo, monkeypatch):
+    monkeypatch.setenv("KEPTPROOF_MONITOR_KEY", "synthetic-test-key-012345")
+    config = repo / "fixtures/monitor.yaml"
+    data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    baseline, nested = repo / "flat-monitor", repo / "nested-monitor"
+    assert main(["monitor", "--config", str(config), "--out", str(baseline)]) == 1
+    source = repo / "examples/monitor/events.csv"
+    target = source.with_suffix(".jsonl")
+    nested_export(data["events"], source, target)
+    data["events"]["file"] = "../examples/monitor/events.jsonl"
+    config.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert main(["monitor", "--config", str(config), "--out", str(nested)]) == 1
+    assert main(["verify", str(nested)]) == 0
+    a = json.loads((baseline / "results.json").read_text(encoding="utf-8"))
+    b = json.loads((nested / "results.json").read_text(encoding="utf-8"))
+    for key in ("lights", "checks", "referrals", "readiness"):
+        assert a[key] == b[key]
+
+
+def test_nested_import_end_to_end(repo):
+    config = repo / "fixtures/import.yaml"
+    baseline, nested = repo / "flat-import", repo / "nested-import"
+    code = main(["run", "--config", str(config), "--out", str(baseline)])
+    assert code in (0, 1, 2)
+    data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    vendor = repo / "examples/import/vendor-a-full"
+    mapping_path = vendor / "mapping.yaml"
+    mapping = yaml.safe_load(mapping_path.read_text(encoding="utf-8"))
+    nested_export(mapping["events"], vendor / "events.csv", vendor / "events.jsonl")
+    mapping_path.write_text(yaml.safe_dump(mapping), encoding="utf-8")
+    data["targets"][0]["adapter"]["events"] = "../examples/import/vendor-a-full/events.jsonl"
+    config.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert main(["run", "--config", str(config), "--out", str(nested)]) == code
+    assert main(["verify", str(nested)]) == 0
+    a = json.loads((baseline / "results.json").read_text(encoding="utf-8"))
+    b = json.loads((nested / "results.json").read_text(encoding="utf-8"))
+    for key in ("lights", "aggregates", "decisions"):
+        assert a[key] == b[key]

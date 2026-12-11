@@ -35,7 +35,10 @@ a member name. Array traversal, wildcard selection, automatic inference, and nes
 mapping are not supported. Literal column names remain the default, including for CSV.
 
 Only mapped event types and allowlisted attributes are retained by the existing reader. Missing
-attributes do not become affirmative evidence; invalid mapped structures are rejected.
+attributes do not become affirmative evidence; invalid mapped structures are rejected. In nested
+mode a mapped record without a nonblank string correlation identifier rejects the export rather
+than silently disappearing from the evidence window. Invalid completeness timestamps also reject
+the export. Check that event-name mappings accurately reflect the source's semantics.
 A completeness watermark must be explicitly declared for the mapped record types; it is never
 inferred from the latest timestamp. An export without receiving-side evidence cannot establish
 what was actually received.
