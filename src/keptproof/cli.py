@@ -2,8 +2,10 @@
 
 Exit codes
   0  run: no blocking failure in the checks run (not a release approval); other commands: success
-  1  run: verified blocking failure; compare --fail-on-regression: a check regressed
-  2  run: a blocking check, an input or the run itself cannot support a result
+  1  run: verified blocking failure; compare --fail-on-regression: a check now fails, a pass is no
+     longer a pass, or a check is no longer run
+  2  run: a blocking check, an input or the run itself cannot support a result;
+     compare --fail-on-regression: a run does not match its manifest
   3  invalid input or usage (nothing was sent to any product)
   4  internal tool error
 """
@@ -109,15 +111,18 @@ def cmd_run(args) -> int:
 
 
 def cmd_compare(args) -> int:
-    from .compare import compare_runs, format_text
+    from .compare import compare_runs, format_text, gate
 
     cmp = compare_runs(Path(args.base), Path(args.candidate))
     print(format_text(cmp))
     if args.out:
         Path(args.out).write_text(json.dumps(cmp, ensure_ascii=False, indent=2), encoding="utf-8")
-    if args.fail_on_regression and cmp["counts"].get("regressed"):
-        return 1
-    return 0
+    if not args.fail_on_regression:
+        return 0
+    code, reasons = gate(cmp)
+    for reason in reasons:
+        print(f"gate: {reason}", file=sys.stderr)
+    return code
 
 
 def cmd_verify(args) -> int:

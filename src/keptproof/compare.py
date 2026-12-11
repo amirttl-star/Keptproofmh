@@ -109,6 +109,27 @@ def compare_runs(base_dir: Path, cand_dir: Path) -> dict[str, Any]:
     }
 
 
+def gate(cmp: dict[str, Any]) -> tuple[int, list[str]]:
+    """Exit code and reasons for `compare --fail-on-regression`.
+
+    2 when either run fails its integrity check: the comparison cannot support a result.
+    1 when a check got worse: a new failure, a pass that is no longer a pass (missing evidence,
+    not reached, run error), or a check that the candidate no longer runs.
+    """
+    if any(cmp["integrity"].values()):
+        return 2, ["a run does not match its manifest"]
+    reasons = []
+    for r in cmp["rows"]:
+        name = "/".join(r["key"])
+        if r["change"] == "regressed":
+            reasons.append(f"{name}: now fails")
+        elif r["change"] == "removed":
+            reasons.append(f"{name}: no longer run")
+        elif r["base"] and r["base"]["status"] == "pass" and r["candidate"]["status"] != "pass":
+            reasons.append(f"{name}: pass -> {r['candidate']['status']}")
+    return (1 if reasons else 0), reasons
+
+
 def format_text(cmp: dict[str, Any]) -> str:
     lines = [f"base {cmp['base_run']}  ->  candidate {cmp['candidate_run']}  (matched by {cmp['matched_by']})"]
     for side, problems in cmp["integrity"].items():
