@@ -141,6 +141,11 @@ def _clean_params(params: dict[str, Any], key: bytes, roles: frozenset[str]) -> 
     """Keep what a reader needs; replace anything that could point to a person or a record."""
     out = {}
     for k, v in params.items():
+        if k != "note" and (v is None or isinstance(v, (bool, int, float))):
+            # Counts, times and empty values point to no one. Some reasons reuse a name for a count
+            # (``found`` is a recipient list in wrong_recipient but a number in events_too_many).
+            out[k] = v
+            continue
         if k in ("found", "recipient"):
             out[k] = ", ".join(x if x in roles else pseudonym(key, x) for x in str(v).split(", ") if x)
         elif k in ("ids", "decision"):
