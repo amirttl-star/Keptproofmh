@@ -45,6 +45,11 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # A person approves each upload: add yourself as a required reviewer of this environment
+    # (Settings -> Environments -> pypi), and name it on PyPI's trusted publisher. See docs/releasing.md.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/keptproofmh/
     permissions:
       id-token: write   # required for Trusted Publishing
     steps:
