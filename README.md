@@ -580,6 +580,8 @@ digest לפלט, ציון מי הריץ ומי הזמין), ומקושרות ל�
 לשימוש עם הקבצים שלכם, בלי קובצי ההדגמה.
 
 ```bash
+git clone https://github.com/amirttl-star/Keptproofmh.git keptproof && cd keptproof
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[test]"
 keptproof validate --config fixtures/demo.yaml
 keptproof run --out runs/demo        # מסתיים בקוד 1 בכוונה: חלק מהחלופות נכשלות
