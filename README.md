@@ -272,6 +272,10 @@ Planned next, in roughly this order:
 
 Python 3.10 or later. No network access or keys are needed.
 
+The demos and examples below live in this repository, so start from a clone. `pip install keptproofmh`
+installs the same `keptproof` command from PyPI, for use with your own configurations; it does not
+include the demo files.
+
 ```bash
 git clone https://github.com/amirttl-star/Keptproofmh.git keptproof && cd keptproof
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -571,7 +575,9 @@ digest לפלט, ציון מי הריץ ומי הזמין), ומקושרות ל�
 עשה מה שאמר לפונה ולפי התנאים שלו, והאם התיעוד מאפשר לבדוק את מה שהעוזר אומר. אף אחד מהם אינו
 דירוג בטיחות, ולצד כל אחד מופיע מספר השיחות שנבדקו.
 
-**הפעלה מהירה** (Python 3.10 ומעלה, בלי רשת ובלי מפתחות):
+**הפעלה מהירה** (Python 3.10 ומעלה, בלי רשת ובלי מפתחות). ההדגמות והדוגמאות נמצאות במאגר הזה,
+ולכן מתחילים משכפול שלו. הפקודה `pip install keptproofmh` מתקינה את אותה פקודת `keptproof` מ־PyPI
+לשימוש עם הקבצים שלכם, בלי קובצי ההדגמה.
 
 ```bash
 pip install -e ".[test]"
