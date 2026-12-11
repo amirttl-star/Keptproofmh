@@ -31,7 +31,7 @@ conversation safety scenarios across releases to detect both missed risk and ove
 - **Deploying organisations:** explore [records-only monitoring](docs/monitoring.md) and
   [data handling](docs/data-handling.md) before planning a pilot.
 
-**Status:** public alpha (0.2.0a1), an independent project by Dr. Amir Tal.
+**Status:** public alpha (0.2.0a2), an independent project by Dr. Amir Tal.
 The included examples and ratings are scripted or synthetic, not clinically validated.
 The value of the checks has not yet been established in a real deployment. This is not
 clinical advice, a safety certification, or a regulatory compliance determination.

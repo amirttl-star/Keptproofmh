@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0a2 (11 December 2026)
 - Monitoring reports show counts as numbers. A referral with two distinct receipts read
   "p-… distinct records" because the count was pseudonymised like an identifier.
 - `compare --fail-on-regression` exits 1 when a pass becomes missing evidence, not reached or a run
