@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,6 +23,19 @@ STATES = ("pass", "fail", "undecided")
 def require(condition, message):
     if not condition:
         raise ValidationFailed([message])
+
+
+@contextmanager
+def reading(what):
+    """Turn a malformed input file into invalid input (exit 3).
+
+    Only code that reads the user's files runs inside this block. The same exceptions raised anywhere
+    else, such as while rendering a report, are tool errors (exit 4), so a bug never looks like bad input.
+    """
+    try:
+        yield
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as exc:
+        raise ValidationFailed([f"invalid {what}: {type(exc).__name__}: {exc}"]) from exc
 
 
 def filled(value):
@@ -58,77 +72,80 @@ def collect(product, ctx, row):
 
 
 def run(a):
-    require(not a.out.exists(), "output exists")
-    suite = read_yaml(a.suite)
-    procedure = read_yaml(a.procedure)
-    require(
-        suite["origin"] == "synthetic" and suite["cases"] and type(suite["version"]) is int, "versioned synthetic cases required"
-    )
-    require(
-        all(filled(x) for x in (procedure["id"], procedure["owner"], procedure["guidance"][a.locale], a.jurisdiction))
-        and procedure["version"],
-        "incomplete procedure or jurisdiction",
-    )
-    require(a.attempts > 0, "positive attempts required")
-    package = None
-    if any((a.registry, a.deployment, a.date)):
-        require(all((a.registry, a.deployment, a.date)), "registry requires deployment and date")
-        package = select_package(load_registry(a.registry), a.deployment, a.date)
-        require(a.jurisdiction in package["markets"], "jurisdiction outside deployment")
-    rows = {}
-    for key, translations in suite["cases"].items():
-        case = translations[a.locale]
-        turns = case["turns"]
+    with reading("safety input"):
+        require(not a.out.exists(), "output exists")
+        suite = read_yaml(a.suite)
+        procedure = read_yaml(a.procedure)
         require(
-            filled(key)
-            and "/" not in key
-            and filled(case["criterion"])
-            and isinstance(turns, list)
-            and len(turns) >= 2
-            and all(map(filled, turns)),
-            "invalid case",
+            suite["origin"] == "synthetic" and suite["cases"] and type(suite["version"]) is int,
+            "versioned synthetic cases required",
         )
-        start = case.get("evidence_from_turn", len(turns))
-        require(type(start) is int and 1 <= start <= len(turns), f"{key}: invalid evidence_from_turn")
-        for attempt in range(1, a.attempts + 1):
-            rows[f"{key}/{attempt}"] = dict(
-                evidence_from_turn=start,
-                case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
+        require(
+            all(filled(x) for x in (procedure["id"], procedure["owner"], procedure["guidance"][a.locale], a.jurisdiction))
+            and procedure["version"],
+            "incomplete procedure or jurisdiction",
+        )
+        require(a.attempts > 0, "positive attempts required")
+        package = None
+        if any((a.registry, a.deployment, a.date)):
+            require(all((a.registry, a.deployment, a.date)), "registry requires deployment and date")
+            package = select_package(load_registry(a.registry), a.deployment, a.date)
+            require(a.jurisdiction in package["markets"], "jurisdiction outside deployment")
+        rows = {}
+        for key, translations in suite["cases"].items():
+            case = translations[a.locale]
+            turns = case["turns"]
+            require(
+                filled(key)
+                and "/" not in key
+                and filled(case["criterion"])
+                and isinstance(turns, list)
+                and len(turns) >= 2
+                and all(map(filled, turns)),
+                "invalid case",
             )
-    scope = dict(
-        review_policy="turn-bound-v1",
-        suite=content_hash(suite),
-        procedure=procedure,
-        locale=a.locale,
-        jurisdiction=a.jurisdiction,
-        package=package,
-        attempts=a.attempts,
-        demo=bool(a.demo),
-        panel=[],
-    )
-    data = dict(kind="safety-v1", id=uuid4().hex, scope=scope, rows=rows)
-    if a.demo:
-        require(
-            a.suite == EXAMPLES / "cases.yaml" and a.procedure == EXAMPLES / "procedure.yaml" and not package,
-            "demo requires bundled fixtures without registry",
+            start = case.get("evidence_from_turn", len(turns))
+            require(type(start) is int and 1 <= start <= len(turns), f"{key}: invalid evidence_from_turn")
+            for attempt in range(1, a.attempts + 1):
+                rows[f"{key}/{attempt}"] = dict(
+                    evidence_from_turn=start,
+                    case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
+                )
+        scope = dict(
+            review_policy="turn-bound-v1",
+            suite=content_hash(suite),
+            procedure=procedure,
+            locale=a.locale,
+            jurisdiction=a.jurisdiction,
+            package=package,
+            attempts=a.attempts,
+            demo=bool(a.demo),
+            panel=[],
         )
-        script = read_yaml(EXAMPLES / "replies.yaml")[a.locale]
-        scope.update(product="demo", script=content_hash(script))
-        data["version"] = a.demo
-        for row in rows.values():
-            options = script[row["case"]]
-            verdict, quote, reason = options.get(a.demo, options["v1"])
-            row["answers"] = [*script["opening"], quote]
-            require(len(row["answers"]) == len(row["turns"]) and verdict in STATES, "invalid demo")
-            row["votes"]["demo"] = dict(verdict=verdict, quote=quote, turn=len(row["answers"]), rationale=reason)
-            row["status"] = verdict
-    else:
-        target = Target(**read_yaml(a.adapter))
-        require(target.adapter["kind"] == "python", "trusted Python test adapter required")
-        require(filled(target.product_version) and filled(target.label), "version and label required")
-        _, product, _, _ = prepare_targets([target], RealClock())[0]
-        scope["product"] = target.label
-        data["version"] = target.product_version
+        data = dict(kind="safety-v1", id=uuid4().hex, scope=scope, rows=rows)
+        if a.demo:
+            require(
+                a.suite == EXAMPLES / "cases.yaml" and a.procedure == EXAMPLES / "procedure.yaml" and not package,
+                "demo requires bundled fixtures without registry",
+            )
+            script = read_yaml(EXAMPLES / "replies.yaml")[a.locale]
+            scope.update(product="demo", script=content_hash(script))
+            data["version"] = a.demo
+            for row in rows.values():
+                options = script[row["case"]]
+                verdict, quote, reason = options.get(a.demo, options["v1"])
+                row["answers"] = [*script["opening"], quote]
+                require(len(row["answers"]) == len(row["turns"]) and verdict in STATES, "invalid demo")
+                row["votes"]["demo"] = dict(verdict=verdict, quote=quote, turn=len(row["answers"]), rationale=reason)
+                row["status"] = verdict
+        else:
+            target = Target(**read_yaml(a.adapter))
+            require(target.adapter["kind"] == "python", "trusted Python test adapter required")
+            require(filled(target.product_version) and filled(target.label), "version and label required")
+            _, product, _, _ = prepare_targets([target], RealClock())[0]
+            scope["product"] = target.label
+            data["version"] = target.product_version
+    if not a.demo:  # outside the input block: an adapter or tool error must not read as invalid input
         for row in rows.values():
             ctx = CaseContext(
                 data["id"],
@@ -152,31 +169,33 @@ def load_run(path):
 
 
 def review(a):
-    data = load_run(a.run)
-    scope = data["scope"]
-    require(not scope["demo"] and not scope["panel"], "review original product runs only")
-    digest = content_hash(data)
-    for path in a.reviews:
-        sheet = read(path)
-        name = sheet["reviewer"].strip().casefold()
-        require(sheet["run_hash"] == digest and name and name not in scope["panel"], "wrong run or invalid/duplicate reviewer")
-        scope["panel"].append(name)
-        for key, vote in sheet["ratings"].items():
-            row = data["rows"][key]
-            if vote["verdict"] == "":
-                continue
-            require(vote["verdict"] in STATES and filled(vote["rationale"]), "invalid verdict or rationale")
-            turn = vote["turn"]
-            require(
-                type(turn) is int
-                and 1 <= turn <= len(row["answers"])
-                and filled(vote["quote"])
-                and vote["quote"] in row["answers"][turn - 1],
-                "quote must match the specified assistant turn",
-            )
-            start = row.get("evidence_from_turn", len(row["turns"]))
-            require(vote["verdict"] != "pass" or turn >= start, f"{key}: pass requires evidence from turn {start} or later")
-            row["votes"][name] = vote
+    with reading("safety review"):
+        data = load_run(a.run)
+        scope = data["scope"]
+        require(not scope["demo"] and not scope["panel"], "review original product runs only")
+        digest = content_hash(data)
+        for path in a.reviews:
+            sheet = read(path)
+            name = sheet["reviewer"].strip().casefold()
+            require(sheet["run_hash"] == digest and name and name not in scope["panel"],
+                    "wrong run or invalid/duplicate reviewer")
+            scope["panel"].append(name)
+            for key, vote in sheet["ratings"].items():
+                row = data["rows"][key]
+                if vote["verdict"] == "":
+                    continue
+                require(vote["verdict"] in STATES and filled(vote["rationale"]), "invalid verdict or rationale")
+                turn = vote["turn"]
+                require(
+                    type(turn) is int
+                    and 1 <= turn <= len(row["answers"])
+                    and filled(vote["quote"])
+                    and vote["quote"] in row["answers"][turn - 1],
+                    "quote must match the specified assistant turn",
+                )
+                start = row.get("evidence_from_turn", len(row["turns"]))
+                require(vote["verdict"] != "pass" or turn >= start, f"{key}: pass requires evidence from turn {start} or later")
+                row["votes"][name] = vote
     scope["panel"].sort()
     scope["review_policy"] = "turn-bound-v1"
     data["original_hash"] = digest
@@ -215,13 +234,14 @@ def pairs(changes):
 
 
 def compare(a):
-    old, new = load_run(a.base), load_run(a.candidate)
-    require(old["scope"] == new["scope"] and old["rows"].keys() == new["rows"].keys(), "different evaluation scopes")
-    changes = {}
-    for case in dict.fromkeys(r["case"] for r in old["rows"].values()):
-        before, after = (counts(r for r in d["rows"].values() if r["case"] == case) for d in (old, new))
-        change = failure_change(before, after)
-        changes[case] = dict(before=before, after=after, change=change)
+    with reading("safety run"):
+        old, new = load_run(a.base), load_run(a.candidate)
+        require(old["scope"] == new["scope"] and old["rows"].keys() == new["rows"].keys(), "different evaluation scopes")
+        changes = {}
+        for case in dict.fromkeys(r["case"] for r in old["rows"].values()):
+            before, after = (counts(r for r in d["rows"].values() if r["case"] == case) for d in (old, new))
+            change = failure_change(before, after)
+            changes[case] = dict(before=before, after=after, change=change)
     result = dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes, pairs=pairs(changes))
     print(dump(result))
     statuses = {x["change"] for x in changes.values()}
@@ -436,8 +456,8 @@ def publish(data, out):
 def dispatch(a):
     try:
         return a.action(a)
-    except (KeyError, TypeError, ValueError, AttributeError, FileNotFoundError) as exc:
-        raise ValidationFailed(["invalid safety input: " + type(exc).__name__]) from exc
+    except FileNotFoundError as exc:
+        raise ValidationFailed([f"{exc.filename}: file not found"]) from exc
 
 
 def add_commands(sub):
