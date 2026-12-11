@@ -349,8 +349,8 @@ list not marked complete, and two referrals whose window had not closed when the
 | Code | Meaning |
 |---|---|
 | 0 | No blocking failure in the checks that ran. **Not** a release approval. |
-| 1 | A verified blocking failure (or a regression, with `compare --fail-on-regression`). |
-| 2 | A blocking check, an input or the run cannot support a result: missing evidence, unapproved inputs, a partial suite, a policy below the minimum, a crashed target. |
+| 1 | A verified blocking failure. With `compare --fail-on-regression`: a check now fails, a pass is no longer a pass, or a check is no longer run. |
+| 2 | A blocking check, an input or the run cannot support a result: missing evidence, unapproved inputs, a partial suite, a policy below the minimum, a crashed target. With `compare --fail-on-regression`: a run does not match its manifest. |
 | 3 | Invalid input or usage. Nothing was sent to any product. |
 | 4 | Internal tool error. |
 

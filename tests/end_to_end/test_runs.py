@@ -1,11 +1,13 @@
 """Runs end to end: referral suite, robustness of the runner, exit codes, compare, integrity."""
 
 import json
+import shutil
 
 import pytest
 import yaml
 from conftest import ROOT, write_config
 
+from keptproof import compare
 from keptproof.cli import main
 
 REFERRAL_EXIT = {
@@ -117,6 +119,15 @@ def test_output_folder_is_not_overwritten_without_permission(tmp_path):
     assert main(["verify", str(out)]) == 0
 
 
+def test_overwrite_replaces_only_an_earlier_output(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "notes.txt").write_text("someone's work", encoding="utf-8")
+    assert main(["run", "--config", str(ROOT / "fixtures" / "v2.yaml"), "--out", str(out), "--overwrite"]) == 3
+    assert (out / "notes.txt").read_text(encoding="utf-8") == "someone's work"
+    assert [p.name for p in tmp_path.iterdir()] == ["o"]  # no temporary folder left behind
+
+
 def test_usage_and_tool_errors_never_look_like_verdicts(monkeypatch, tmp_path):
     with pytest.raises(SystemExit) as e:
         main(["run", "--no-such-flag"])
@@ -152,3 +163,28 @@ def test_compare_versions_and_limits(repo, tmp_path):
     assert cmp["counts"].get("improved", 0) >= 2
     assert any(lim["factor"] == "content:requirements" for lim in cmp["run_level_limits"])
     assert main(["compare", "--base", str(b), "--candidate", str(a), "--fail-on-regression"]) == 1
+
+
+def _row(base, candidate):
+    return {"key": ["s", "en", "c"], "change": compare._classify(base, candidate),
+            "base": base and {"status": base}, "candidate": candidate and {"status": candidate}}
+
+
+@pytest.mark.parametrize("base, candidate, code", [
+    ("pass", "pass", 0), ("fail", "pass", 0), (None, "fail", 0), ("fail", "missing_evidence", 0),
+    ("pass", "fail", 1), ("pass", "missing_evidence", 1), ("pass", "run_error", 1), ("pass", None, 1), ("fail", None, 1),
+])
+def test_regression_gate_counts_every_way_a_check_can_get_worse(base, candidate, code):
+    cmp = {"integrity": {"base": [], "candidate": []}, "rows": [_row(base, candidate)]}
+    assert compare.gate(cmp)[0] == code
+
+
+def test_regression_gate_refuses_runs_that_fail_verification(tmp_path):
+    a = tmp_path / "a"
+    _run(ROOT / "fixtures" / "v2.yaml", a)
+    b = tmp_path / "b"
+    shutil.copytree(a, b)
+    assert main(["compare", "--base", str(a), "--candidate", str(b), "--fail-on-regression"]) == 0
+    (b / "report.en.html").write_text("changed", encoding="utf-8")
+    assert main(["compare", "--base", str(a), "--candidate", str(b)]) == 0  # without the gate: report only
+    assert main(["compare", "--base", str(a), "--candidate", str(b), "--fail-on-regression"]) == 2

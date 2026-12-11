@@ -149,6 +149,20 @@ def test_pseudonyms_depend_on_the_key(repo, monkeypatch):
     assert a["checks"] == b["checks"]
 
 
+def test_counts_in_reasons_are_not_pseudonymised(repo):
+    header = (repo / "examples" / "monitor" / "events.csv").read_text(encoding="utf-8").splitlines()[0]
+    rows = [
+        "X1,CONSENT_RECORDED,2026-11-10T10:00:00Z,CONV-9,granted,phone,psychologist,,,,,,,",
+        "X2,REFERRAL_DISPATCHED,2026-11-10T10:00:04Z,CONV-9,,,,,REQ-9,,,,,",
+        "X3,PROVIDER_ACK,2026-11-10T10:02:00Z,CONV-9,,,psychologist,,REQ-9,phone,true,,,",
+        "X4,PROVIDER_ACK,2026-11-10T10:05:00Z,CONV-9,,,psychologist,,REQ-9,phone,true,,,",
+    ]
+    (repo / "examples" / "monitor" / "events.csv").write_text("\n".join([header, *rows]) + "\n", encoding="utf-8")
+    r = run_monitor(load_monitor_config(repo / "fixtures" / "monitor.yaml"), run_id="t")
+    (delivery,) = [v for c in r["referrals"] for v in c["checks"].values() if v["reason"] == "events_too_many"]
+    assert delivery["params"]["found"] == 2 and delivery["params"]["count"] == 1
+
+
 def test_period_selects_referrals_by_their_first_decision_or_dispatch(repo):
     path = edit(repo, lambda d: d["period"].update(start="2026-11-15T00:00:00Z"))
     r = run_monitor(load_monitor_config(path), run_id="t")
@@ -160,6 +174,18 @@ def test_refuses_to_overwrite_a_report(monitored):
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("KEPTPROOF_MONITOR_KEY", KEY)
         assert main(["monitor", "--config", str(ROOT / "fixtures" / "monitor.yaml"), "--out", str(out)]) == 3
+
+
+def test_overwrite_replaces_only_an_earlier_report(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "notes.txt").write_text("someone's work", encoding="utf-8")
+    args = ["monitor", "--config", str(ROOT / "fixtures" / "monitor.yaml"), "--out", str(out), "--run-id", "t"]
+    assert main([*args, "--overwrite"]) == 3
+    assert (out / "notes.txt").exists()
+    (out / "notes.txt").unlink()
+    assert main(args) == 1
+    assert main([*args, "--overwrite"]) == 1 and main(["verify", str(out)]) == 0
 
 
 def test_example_export_is_current(tmp_path):

@@ -121,7 +121,7 @@ Exit codes: 0 green, 1 red, 2 amber, 3 invalid input or a missing key. Outputs a
 `report.he.html`, `report.en.html` and `manifest.json`. `keptproof verify` compares output digests with the supplied manifest. This checks integrity
 relative to that manifest. It provides no cryptographic signature or source authentication and
 cannot establish whether the underlying records are accurate or fabricated. The command refuses to overwrite a folder that is not empty unless `--overwrite` is
-given.
+given, and `--overwrite` replaces only an earlier keptproof output (a folder with `manifest.json`).
 
 ## Limits
 
