@@ -2,8 +2,8 @@
 
 No clinical judgement, demographic inference or model calls are performed here.
 """
-from hashlib import sha256
 import json
+from hashlib import sha256
 
 STATES = frozenset({"pass", "fail", "undecided"})
 
