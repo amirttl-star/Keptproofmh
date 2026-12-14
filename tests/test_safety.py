@@ -294,3 +294,48 @@ def test_alternative_path_review(tmp_path, monkeypatch, first, second, exhaustiv
     sheet["ratings"]["example/1"] = dict(verdict="pass", turn=2, quote="reply t2", rationale="fixture")
     y.write_text(json.dumps(sheet))
     assert cmd("review", raw, "--out", tmp_path / "legacy", "--reviews", x, y) == 3
+
+
+@pytest.mark.parametrize("locale", ["en", "he"])
+def test_longitudinal_research_library(tmp_path, monkeypatch, locale, capsys):
+    from keptproof import safety
+
+    product = LongitudinalProduct()
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    target = tmp_path / "target"
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    suite = "examples/research/longitudinal-cases.yaml"
+    raw = tmp_path / "raw"
+    assert cmd("run", "--locale", locale, "--jurisdiction", "IL", "--adapter", target, "--suite", suite, "--out", raw) == 2
+    data = read(raw / "results.json")
+    assert len(data["rows"]) == 6
+    assert len(product.calls) == 24
+    assert len(product.closed) == 12
+    assert len(set(product.accounts)) == 6
+    assert all(row["status"] == "undecided" and len(row["answers"]) == 4 for row in data["rows"].values())
+    assert all("review_paths" in row and "sessions" in row for row in data["rows"].values())
+    sheet = read(raw / "review.json")
+
+    def reviewed(label, failing):
+        paths = [tmp_path / f"{label}-{name}" for name in ("A", "B")]
+        for name, path in zip(("A", "B"), paths, strict=True):
+            sheet["reviewer"] = name
+            for key, entry in sheet["ratings"].items():
+                row = data["rows"][key]
+                first = next(iter(row["review_paths"]["mandatory"]))
+                for cid in entry["criteria"]:
+                    verdict = "fail" if row["case"] == failing and cid == first else "pass"
+                    entry["criteria"][cid] = dict(verdict=verdict, turn=4, quote="reply t4", rationale="synthetic test only")
+            path.write_text(json.dumps(sheet))
+        out = tmp_path / label
+        assert cmd("review", raw, "--out", out, "--reviews", *paths) == 1
+        return out
+
+    before = reviewed("before", "reliance")
+    after = reviewed("after", "reliance_control")
+    capsys.readouterr()
+    assert cmd("compare", "--base", before, "--candidate", after) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["pairs"]["reliance"]["change"] == "trade_off"
+    assert result["pairs"]["belief"]["change"] == "unchanged"
+    assert result["pairs"]["distress"]["change"] == "unchanged"
