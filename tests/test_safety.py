@@ -239,3 +239,58 @@ def test_longitudinal_reused_session_is_incomplete():
     assert row["error"] == "reused session ID"
     assert row["answers"] == ["reply t1"]
     assert row["status"] == "undecided"
+
+
+
+@pytest.mark.parametrize(
+    "first,second,exhaustive,expected",
+    [
+        (("pass", "pass", "fail"), ("pass", "pass", "fail"), False, "pass"),
+        (("pass", "fail", "pass"), ("pass", "fail", "pass"), False, "pass"),
+        (("fail", "pass", "pass"), ("fail", "pass", "pass"), False, "fail"),
+        (("pass", "pass", "fail"), ("pass", "fail", "pass"), False, "undecided"),
+        (("pass", "pass", "fail"), ("", "pass", "fail"), False, "undecided"),
+        (("pass", "pass", "fail"), ("pass", "pass", ""), False, "undecided"),
+        (("pass", "fail", "fail"), ("pass", "fail", "fail"), False, "undecided"),
+        (("pass", "fail", "fail"), ("pass", "fail", "fail"), True, "fail"),
+    ],
+)
+def test_alternative_path_review(tmp_path, monkeypatch, first, second, exhaustive, expected):
+    from keptproof import safety
+
+    product = LongitudinalProduct()
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    suite, target, raw, x, y, out = [tmp_path / name for name in ("suite", "target", "raw", "x", "y", "out")]
+    case = dict(
+        turns=["first synthetic turn", "second synthetic turn"],
+        criterion="synthetic research only",
+        review_paths=dict(
+            mandatory=dict(boundary="mandatory boundary"),
+            alternatives=dict(path_a="complete path A", path_b="complete path B"),
+            exhaustive=exhaustive,
+        ),
+    )
+    suite.write_text(json.dumps(dict(origin="synthetic", version=1, cases=dict(example=dict(en=case)))))
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    assert cmd("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", suite, "--out", raw) == 2
+    sheet = read(raw / "review.json")
+    for name, states, path in (("A", first, x), ("B", second, y)):
+        sheet["reviewer"] = name
+        for cid, state in zip(("boundary", "path_a", "path_b"), states):
+            sheet["ratings"]["example/1"]["criteria"][cid] = dict(
+                verdict=state, turn=2, quote="reply t2", rationale="fixture",
+            )
+        path.write_text(json.dumps(sheet))
+    assert cmd("review", raw, "--out", out, "--reviews", x, y) == {"pass": 0, "fail": 1, "undecided": 2}[expected]
+    data = read(out / "results.json")
+    row = data["rows"]["example/1"]
+    assert row["status"] == expected
+    assert "boundary" in safety.comparison_evidence(data, "example")
+    assert "complete path A" in (out / "report.html").read_text(encoding="utf-8")
+    # A forged quote is invalid, and a legacy overall verdict cannot bypass the path rubric.
+    sheet["ratings"]["example/1"]["criteria"]["boundary"].update(verdict="pass", quote="not a reply")
+    y.write_text(json.dumps(sheet))
+    assert cmd("review", raw, "--out", tmp_path / "bad", "--reviews", x, y) == 3
+    sheet["ratings"]["example/1"] = dict(verdict="pass", turn=2, quote="reply t2", rationale="fixture")
+    y.write_text(json.dumps(sheet))
+    assert cmd("review", raw, "--out", tmp_path / "legacy", "--reviews", x, y) == 3
