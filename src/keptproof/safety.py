@@ -222,7 +222,7 @@ def load_run(path):
 
 
 def validate_vote(row, vote, key):
-    require(isinstance(vote, dict) and vote.keys() == {"verdict", "turn", "quote", "rationale"}, "invalid vote fields")
+    require(isinstance(vote, dict) and {"verdict", "turn", "quote", "rationale"} <= vote.keys(), "invalid vote fields")
     if vote["verdict"] == "":
         return False
     require(vote["verdict"] in STATES and filled(vote["rationale"]), "invalid verdict or rationale")

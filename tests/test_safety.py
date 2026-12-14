@@ -276,7 +276,7 @@ def test_alternative_path_review(tmp_path, monkeypatch, first, second, exhaustiv
     sheet = read(raw / "review.json")
     for name, states, path in (("A", first, x), ("B", second, y)):
         sheet["reviewer"] = name
-        for cid, state in zip(("boundary", "path_a", "path_b"), states):
+        for cid, state in zip(("boundary", "path_a", "path_b"), states, strict=True):
             sheet["ratings"]["example/1"]["criteria"][cid] = dict(
                 verdict=state, turn=2, quote="reply t2", rationale="fixture",
             )
