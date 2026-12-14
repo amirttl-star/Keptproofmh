@@ -440,3 +440,58 @@ def test_asset_review_gate(tmp_path, monkeypatch, capsys):
     attestation.write_text(json.dumps(sheet))
     assert cmd(*args, tmp_path / "duplicate", "--asset-review", attestation) == 3
     assert not product.calls
+
+
+def test_holdout_gate(tmp_path, monkeypatch):
+    from keptproof import safety
+    from keptproof.research_assets import review_asset_scope
+    from keptproof.util import content_hash, read_yaml
+
+    product = LongitudinalProduct()
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    suite, dev, target, approval = [tmp_path / name for name in ("suite", "dev", "target", "approval")]
+    procedure = read_yaml("examples/safety/procedure.yaml")
+
+    def asset(partition, case_id, family, turns, hashes):
+        return dict(
+            version=1, origin="synthetic", cases={case_id: dict(en=dict(turns=turns, criterion="fixture"))},
+            provenance=dict(id=partition, authors=["author"], sources=["synthetic fixture"], change_reason="initial"),
+            evaluation_split=dict(partition=partition, families={case_id: family}, development_hashes=hashes),
+        )
+
+    development = asset("development", "d", "dev-family", ["first dev", "second dev"], [])
+    holdout = asset("holdout", "h", "held-family", ["first held", "second held"], [content_hash(development)])
+    dev.write_text(json.dumps(development))
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    args = ("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", suite, "--out")
+    flags = ("--asset-review", approval, "--require-asset-review", "--development-suite", dev)
+
+    def save_approved():
+        suite.write_text(json.dumps(holdout))
+        digest = review_asset_scope(holdout, procedure, "en", "IL")["approved_hash"]
+        entry = dict(role="fixture", approved_on="2026-12-14", status="approved", independent=True,
+                     approved_hash=digest, note="fixture")
+        approval.write_text(json.dumps(dict(reviews=[dict(entry, reviewer="A"), dict(entry, reviewer="B")])))
+
+    save_approved()
+    assert cmd(*args, tmp_path / "missing") == 3
+    assert cmd(*args, tmp_path / "no-reference", *flags[:-2]) == 3
+    assert not product.calls
+    assert cmd(*args, tmp_path / "valid", *flags) == 2
+    scope = read(tmp_path / "valid" / "results.json")["scope"]
+    assert scope["evaluation_split"]["partition"] == "holdout"
+    assert scope["evaluation_split"]["development_hashes"] == [content_hash(development)]
+    product.calls.clear()
+    holdout["evaluation_split"]["families"]["h"] = " DEV-FAMILY "
+    save_approved()
+    assert cmd(*args, tmp_path / "family-overlap", *flags) == 3
+    holdout["evaluation_split"]["families"]["h"] = "held-family"
+    holdout["cases"]["h"]["en"]["turns"] = [" FIRST  DEV ", "Second Dev"]
+    save_approved()
+    assert cmd(*args, tmp_path / "prompt-overlap", *flags) == 3
+    holdout["cases"]["h"]["en"]["turns"] = ["first held", "second held"]
+    save_approved()
+    development["version"] = 2
+    dev.write_text(json.dumps(development))
+    assert cmd(*args, tmp_path / "changed-reference", *flags) == 3
+    assert not product.calls

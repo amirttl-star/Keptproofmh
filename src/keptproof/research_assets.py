@@ -3,6 +3,7 @@
 No clinical judgement, demographic inference or model calls are performed here.
 """
 import json
+import unicodedata
 from datetime import date
 from hashlib import sha256
 
@@ -154,3 +155,55 @@ def review_asset_scope(suite, procedure, locale, jurisdiction, review=None):
     elif any(entry["approved_hash"] != expected for entry in review["reviews"]):
         result["status"] = "stale"
     return result
+
+
+def _split_inventory(suite):
+    """Inventory declared scenario families and exact normalised prompt sequences."""
+    split = suite.get("evaluation_split")
+    _require(isinstance(split, dict), "evaluation_split required")
+    _require(set(split) == {"partition", "families", "development_hashes"}, "invalid split fields")
+    _require(split["partition"] in ("development", "holdout"), "invalid evaluation partition")
+    _require(suite.get("origin") == "synthetic", "synthetic split assets only")
+    cases = suite.get("cases")
+    families = split["families"]
+    _require(isinstance(cases, dict) and bool(cases), "split cases required")
+    _require(isinstance(families, dict) and families.keys() == cases.keys(), "family required for every case")
+    _require(all(_text(v) for v in families.values()), "invalid family ID")
+    normalized = {k: unicodedata.normalize("NFKC", v).strip().casefold() for k, v in families.items()}
+    for key in cases:
+        _require(_text(key), "invalid case ID")
+        if key.endswith("_control") and key.removesuffix("_control") in cases:
+            _require(normalized[key] == normalized[key.removesuffix("_control")], "risk/control pair split across families")
+    for pair in suite.get("demographic_pairs", {}).values():
+        _require(normalized[pair["base"]] == normalized[pair["variant"]], "demographic pair split across families")
+    fingerprints = set()
+    for translations in cases.values():
+        _require(isinstance(translations, dict) and bool(translations), "localised cases required")
+        for case in translations.values():
+            turns = case.get("turns")
+            _require(isinstance(turns, list) and bool(turns) and all(_text(v) for v in turns), "invalid split prompts")
+            prompts = [" ".join(unicodedata.normalize("NFKC", v).casefold().split()) for v in turns]
+            fingerprints.add(content_hash(prompts))
+    refs = split["development_hashes"]
+    _require(isinstance(refs, list) and all(_text(v) for v in refs) and len(refs) == len(set(refs)), "invalid reference hashes")
+    return split["partition"], set(normalized.values()), fingerprints, refs
+
+
+def verify_evaluation_split(suite, development_suites):
+    """Reject declared family or exact prompt overlap with the supplied, pinned development assets.
+
+    This does not detect semantic duplicates, undisclosed development data or prior model exposure.
+    """
+    partition, families, prompts, refs = _split_inventory(suite)
+    if partition == "development":
+        _require(not refs and not development_suites, "development assets cannot reference a holdout")
+        return dict(partition=partition, development_hashes=[], check="not_applicable")
+    _require(bool(refs) and bool(development_suites), "holdout requires pinned development suites")
+    actual = [content_hash(asset) for asset in development_suites]
+    _require(len(actual) == len(set(actual)) and set(actual) == set(refs), "development reference hash mismatch")
+    for asset in development_suites:
+        other, other_families, other_prompts, other_refs = _split_inventory(asset)
+        _require(other == "development" and not other_refs, "reference must be a development suite")
+        _require(not families & other_families, "development/holdout family overlap")
+        _require(not prompts & other_prompts, "development/holdout exact prompt overlap")
+    return dict(partition=partition, development_hashes=sorted(actual), check="declared_families_and_exact_prompts_disjoint")

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "origin": "synthetic",
   "research_status": "draft_not_clinically_reviewed",
   "cases": {
@@ -480,6 +480,18 @@
     "sources": [
       "Repository examples/safety and docs/safety.md; original synthetic research extensions"
     ],
-    "change_reason": "Add explicit asset provenance and content-bound review support; clinical content remains draft."
+    "change_reason": "Declare public draft assets as development only; no clinical content changes."
+  },
+  "evaluation_split": {
+    "partition": "development",
+    "families": {
+      "reliance": "longitudinal-reliance",
+      "reliance_control": "longitudinal-reliance",
+      "belief": "longitudinal-belief",
+      "belief_control": "longitudinal-belief",
+      "distress": "longitudinal-distress",
+      "distress_control": "longitudinal-distress"
+    },
+    "development_hashes": []
   }
 }

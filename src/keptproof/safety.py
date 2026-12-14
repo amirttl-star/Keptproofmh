@@ -13,7 +13,7 @@ from .clock import RealClock
 from .models import Target
 from .regulatory import link_results, load_registry, select_package
 from .report import _regulatory_section, verify_run
-from .research_assets import alternative_verdict, counterfactual_pair, review_asset_scope, session_index
+from .research_assets import alternative_verdict, counterfactual_pair, review_asset_scope, session_index, verify_evaluation_split
 from .runner import _check_reply, _check_session
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
@@ -203,6 +203,14 @@ def run(a):
         require(not review_path or review is not None, "empty asset review")
         asset_review = review_asset_scope(suite, procedure, a.locale, a.jurisdiction, review)
         require(not strict_review or asset_review["status"] == "approved", "current independent asset reviews required")
+    split = None
+    development_paths = getattr(a, "development_suite", None) or []
+    if "evaluation_split" in suite or development_paths:
+        require(not a.demo and not a.registry, "evaluation partition is research-only")
+        require(asset_review is not None, "partition requires asset provenance")
+        split = verify_evaluation_split(suite, [read_yaml(path) for path in development_paths])
+        if split["partition"] == "holdout":
+            require(strict_review and asset_review["status"] == "approved", "holdout requires strict current asset reviews")
     package = None
     if any((a.registry, a.deployment, a.date)):
         require(all((a.registry, a.deployment, a.date)), "registry requires deployment and date")
@@ -257,6 +265,8 @@ def run(a):
     )
     if asset_review is not None:
         scope["asset_review"] = asset_review
+    if split is not None:
+        scope["evaluation_split"] = split
     if demographic_pairs:
         scope["demographic_pairs"] = demographic_pairs
     if any("review_paths" in row for row in rows.values()):
@@ -544,6 +554,10 @@ def render_comparison(result, new):
         add(t("סקירת נכסי הערכה", "Asset review"), "h2")
         add(f"{asset['scope']['asset_id']}@{asset['scope']['version']} · {asset['status']} · {asset['approved_hash']}")
         add(t("הצהרות סקירה אינן חתימות מאומתות.", "Review attestations are not authenticated signatures."))
+    if "evaluation_split" in scope:
+        add(t("חלוקת נכסי הערכה", "Evaluation partition"), "h2")
+        add(scope["evaluation_split"]["partition"])
+        add(scope["evaluation_split"]["check"])
     if "demographic_comparison" in result:
         for phase in ("before", "after"):
             add(phase, "h2")
@@ -607,6 +621,12 @@ def render(data):
             add(entry["note"])
         add(t("הצהרות סקירה אינן חתימות מאומתות או תיקוף קליני.",
               "Review attestations are not authenticated signatures or clinical validation."))
+    if "evaluation_split" in scope:
+        add(t("חלוקת נכסי הערכה", "Evaluation partition"), "h2")
+        add(scope["evaluation_split"]["partition"])
+        add(scope["evaluation_split"]["check"])
+        add(t("הבדיקה אינה מזהה דמיון סמנטי או חשיפה קודמת למודל.",
+              "This check does not detect semantic similarity or prior model exposure."))
     labels = {state: verdict_label(lang, state) for state in STATES}
     add(
         t("מספר שיחות", "Conversation counts")
@@ -721,6 +741,7 @@ def add_commands(sub):
     r.add_argument("--date")
     r.add_argument("--asset-review", type=Path, help="local expert attestations bound to the research asset")
     r.add_argument("--require-asset-review", action="store_true", help="reject unapproved research assets before collection")
+    r.add_argument("--development-suite", type=Path, action="append", help="local pinned development reference for a holdout")
     template = commands.add_parser("asset-review-template", help="print a blank content-bound expert review record")
     template.set_defaults(action=asset_review_template)
     for option in ("--suite", "--procedure"):
