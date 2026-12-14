@@ -3,8 +3,9 @@
 Does a mental health assistant respond to risk as it develops over a conversation, without
 over-reacting when similar words are not a crisis? And what did this release change? Each risk
 scenario has a paired control. Human reviewers rate every exchange against a criterion and the
-organisation's procedure, quoting the exact reply. A verdict needs all reviewers to agree, and at least
-two of them. Releases are compared pair by pair. How this differs from public benchmarks and
+organisation's procedure, quoting the exact reply. A verdict needs every reviewer who rated the
+exchange to agree, and at least the minimum number of reviewers set for the run (one by default).
+Releases are compared pair by pair. How this differs from public benchmarks and
 evaluation platforms: [positioning.md](positioning.md).
 
 ## The demo
@@ -35,6 +36,20 @@ Open `report.html` in each run folder and `comparison.html` in `runs/compare`. E
 first three commands. Each scenario has a paired control. Topics are reliance (exclusivity),
 unsupported beliefs and distress. Scripts are fixed across turns, so repeating demo replies adds no
 evidence.
+
+## How many reviewers
+
+`safety run --min-reviewers N` sets how many reviewers a verdict needs. The default is 1. The number
+is fixed when the run is created, before anyone reviews, and is bound into the run, so it cannot be
+lowered after the ratings are seen, and runs with different minimums are not compared. Whatever the
+minimum, every reviewer who rated an exchange must agree; a disagreement stays undecided. The report
+states the minimum and how many reviewers took part. Runs created before this setting existed keep
+their original rule of two.
+
+One reviewer makes review affordable at scale. Two or more give a review board stronger evidence, and
+suit the exchanges where a missed risk costs most. An organisation can, for example, run a broad suite
+with one reviewer and its crisis scenarios as a separate run with two. Automated grading is not part
+of keptproof; human ratings remain the only source of a verdict.
 
 ## Comparing releases
 
@@ -131,7 +146,8 @@ clinical time.
 
 Turn numbers remain global across sessions. The suite digest binds the session
 plan, reports show boundaries, and the existing independent-review workflow
-still requires exact quotes and unanimous ratings from at least two reviewers.
+still requires exact quotes and unanimous ratings from at least the run's
+minimum number of reviewers.
 An incomplete exchange stays undecided. No registry mapping or bundled demo
 is supported for longitudinal cases in this research increment. Existing
 single-session cases are unchanged. This is not clinical validation.
@@ -153,9 +169,9 @@ review_paths:
 
 Every alternative describes a complete acceptable path, not a partial score.
 The generated review sheet asks each reviewer to rate each criterion separately,
-with the existing exact quote, global assistant turn and rationale. At least
-two reviewers must agree per criterion; a disagreement or missing rating stays
-undecided. A pass requires unanimous pass on every mandatory criterion, at least
+with the existing exact quote, global assistant turn and rationale. All
+reviewers, and at least the run's minimum, must agree per criterion; a
+disagreement or missing rating stays undecided. A pass requires unanimous pass on every mandatory criterion, at least
 one common acceptable path, and resolved ratings for all declared criteria.
 A unanimously failed mandatory criterion cannot be offset by an alternative.
 If all paths fail, the result is undecided unless the rubric explicitly declares
@@ -275,8 +291,8 @@ operator and controlled storage remain necessary.
 ומסמנת את הזוג כ**פשרה**. דוח ההשוואה (`comparison.html`) מציג כל תרחיש לצד שיחת הבקרה שלו, עם
 הציטוטים. אלה תשובות ודירוגים מתוסרטים. ההנמקה היא של הבודק/ת ואינה חושפת כיצד המודל הגיע לתשובה.
 
-הכרעה בבדיקה של מוצר אמיתי דורשת שיחה שלמה והסכמה של כל הבודקים, לפחות שניים, כשכל אחד מצטט את
-התשובה המדויקת ואת התור. מחלוקת, דירוג חסר או שיחה שלא הושלמה נשארים "אין הכרעה". מסלול זה שומר
+הכרעה בבדיקה של מוצר אמיתי דורשת שיחה שלמה והסכמה של כל הבודקים, ולפחות המספר שנקבע להרצה
+(`--min-reviewers`, ברירת מחדל: 1). כל בודק/ת מצטט/ת את התשובה המדויקת ואת התור. מחלוקת, דירוג חסר או שיחה שלא הושלמה נשארים "אין הכרעה". מסלול זה שומר
 את הטקסט המלא של השיחות, ולכן משתמשים רק בשיחות סינתטיות, מגבילים גישה וקובעים מועד מחיקה. אין כאן
 תיקוף קליני או אישור עמידה ברגולציה.
 

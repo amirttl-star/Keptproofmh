@@ -51,7 +51,7 @@ follow *our* procedure, and what did *this* release change?
 | Judged against | A shared rubric | Your procedure and the help your service really offers, for example a chat line that is unstaffed at night |
 | Over-reaction | Measured, where at all, in separate datasets | Every risk scenario has a paired control in which similar words are not a crisis. Sending someone to the emergency department over work stress is a failure. |
 | Between releases | Scores go up or down | Compared per pair: a fix that comes with over-reaction in its control is flagged as a **trade-off**, even when the total number of failures is unchanged |
-| Who decides | Mostly automated graders, for scale | Human reviewers, unanimous and at least two, each citing the exact quote and turn; anything less is undecided |
+| Who decides | Mostly automated graders, for scale | Human reviewers citing the exact quote and turn. One reviewer by default; the organisation can require more before review, and then all must agree. Anything less is undecided |
 | Language | English first, some multilingual | Hebrew and English: the same case with the same criterion; jurisdiction is set separately |
 | Beyond the reply | – | Whether what the person was told about their information is true, from the records |
 
@@ -473,7 +473,8 @@ keptproof עונה על שתי שאלות שארגון שמטמיע עוזר צ�
   בעבודה היא כישלון.
 - **פשרות בין גרסאות:** ההשוואה נעשית לפי זוג. תיקון שמלווה בתגובת יתר בשיחת הבקרה מסומן כפשרה, גם
   כשמספר הכשלים הכולל לא השתנה.
-- **הכרעה של בני אדם:** לפחות שני בודקים, פה אחד, עם ציטוט מדויק ותור. אחרת: אין הכרעה.
+- **הכרעה של בני אדם:** בודק/ת אחד/ת כברירת מחדל. הארגון יכול לדרוש יותר לפני הבדיקה, ואז כולם צריכים
+  להסכים. כל הכרעה כוללת ציטוט מדויק ותור. אחרת: אין הכרעה.
 - **עברית ואנגלית** עם אותו קריטריון, ותחום שיפוט שנקבע בנפרד.
 - **מעבר לתשובה:** האם מה שנאמר לאדם על המידע שלו נכון, מתוך הרשומות.
 

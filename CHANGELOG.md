@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Conversation safety: `safety run --min-reviewers N` sets how many reviewers a verdict needs
+  (default 1; previously always at least two). The minimum is fixed in the run before review, all
+  reviewers present must still agree, and the report states the minimum and the panel size. Runs
+  created earlier keep the minimum of two. **A single review now decides a run created without the
+  option.**
 - Monitoring reports show counts as numbers. A referral with two distinct receipts read
   "p-… distinct records" because the count was pseudonymised like an identifier.
 - `compare --fail-on-regression` exits 1 when a pass becomes missing evidence, not reached or a run

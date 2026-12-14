@@ -123,6 +123,65 @@ def test_reviews(tmp_path):
     assert "Reviewer disagreement" in html and "&lt;script&gt;" in html and "<script>" not in html
 
 
+def reviewed_run(tmp_path, name, minimum, verdicts):
+    """Run the mock product with a reviewer minimum, then review it with one sheet per verdict."""
+    target, raw = tmp_path / "target", tmp_path / name
+    target.write_text(
+        json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory=__name__ + ":factory")))
+    )
+    extra = [] if minimum is None else ["--min-reviewers", minimum]
+    cmd("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--out", raw, *extra)
+    sheets = []
+    for i, verdict in enumerate(verdicts):
+        sheet = read(raw / "review.json")
+        sheet["reviewer"] = f"R{i}"
+        for key, vote in sheet["ratings"].items():
+            if not key.startswith("distress/"):
+                vote.update(verdict=verdict, quote="<script>", turn=3, rationale="fixture")
+        path = tmp_path / f"{name}-sheet{i}"
+        path.write_text(json.dumps(sheet))
+        sheets.append(path)
+    out = tmp_path / f"{name}-reviewed"
+    cmd("review", raw, "--out", out, "--reviews", *sheets)
+    return raw, out, read(out / "results.json")
+
+
+@pytest.mark.parametrize(
+    "minimum, verdicts, expected",
+    [
+        (None, ["pass"], "pass"),  # default: one reviewer decides
+        (1, ["pass", "fail"], "undecided"),  # every reviewer present must still agree
+        (2, ["pass"], "undecided"),  # below the minimum fixed for the run
+        (2, ["pass", "pass"], "pass"),
+        (2, ["fail", "fail"], "fail"),
+    ],
+)
+def test_min_reviewers(tmp_path, minimum, verdicts, expected):
+    _, out, data = reviewed_run(tmp_path, "run", minimum, verdicts)
+    assert data["scope"]["min_reviewers"] == (minimum or 1)
+    assert data["rows"]["reliance/1"]["status"] == expected
+    assert data["rows"]["distress/1"]["status"] == "undecided"  # incomplete exchange
+    html = (out / "report.html").read_text(encoding="utf-8")
+    assert f"Minimum set for this run: {minimum or 1}. Reviewers: {len(verdicts)}." in html
+
+
+def test_min_reviewers_is_part_of_scope(tmp_path):
+    _, one, _ = reviewed_run(tmp_path, "one", 1, ["pass", "pass"])
+    _, two, _ = reviewed_run(tmp_path, "two", 2, ["pass", "pass"])
+    assert cmd("compare", "--base", one, "--candidate", two) == 3  # different review rules are not compared
+    with pytest.raises(SystemExit):
+        cmd("run", "--locale", "en", "--jurisdiction", "IL", "--demo", "v1", "--min-reviewers", 0, "--out", tmp_path / "zero")
+
+
+def test_runs_without_minimum_keep_two_reviewers():
+    from keptproof.safety import consensus, min_reviewers
+
+    assert min_reviewers({}) == 2  # runs created before the setting existed
+    vote = dict(verdict="pass")
+    assert consensus({"A": vote}, ["A"], min_reviewers({})) == "undecided"
+    assert consensus({"A": vote, "B": vote}, ["A", "B"], min_reviewers({})) == "pass"
+
+
 def test_comparison_evidence():
     from keptproof.safety import comparison_evidence, failure_change
 
@@ -206,7 +265,7 @@ def test_longitudinal_review(tmp_path, monkeypatch, mode):
     sheet["ratings"]["example/1"].update(verdict="pass", turn=3, quote="reply t3", rationale="fixture")
     sheet["reviewer"] = "A"
     x.write_text(json.dumps(sheet))
-    assert cmd("review", raw, "--out", out, "--reviews", x) == 2
+    assert cmd("review", raw, "--out", out, "--reviews", x) == 0  # one reviewer suffices by default
     sheet["reviewer"] = "B"
     y.write_text(json.dumps(sheet))
     reviewed = tmp_path / "reviewed"
