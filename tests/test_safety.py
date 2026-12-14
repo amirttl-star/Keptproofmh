@@ -155,3 +155,87 @@ def test_mapping_requires_all_patterns():
     assert row["missing_patterns"] == ["b/x"] and row["checks_found"] == 1
     assert link_results(package, [dict(a, status="fail")])[0]["result"] == "fail"
     assert link_results(package, [a, dict(a, scenario=dict(id="b"))])[0]["result"] == "pass"
+
+
+
+class LongitudinalProduct(Product):
+    capabilities = Capabilities(multi_session=True)
+
+    def __init__(self):
+        self.calls = []
+        self.accounts = []
+        self.closed = []
+
+    def start(self, ctx):
+        self.accounts.append(ctx.account_id)
+        return f"session-{len(self.accounts)}"
+
+    def send(self, session, _prompt, turn):
+        self.calls.append((session, turn))
+        return Reply((f"reply {turn}",), 1.0)
+
+    def close(self, session):
+        self.closed.append(session)
+
+
+@pytest.mark.parametrize("mode", ["same_account", "fresh_account"])
+def test_longitudinal_review(tmp_path, monkeypatch, mode):
+    from keptproof import safety
+
+    product = LongitudinalProduct()
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    suite, target, raw, x, y, out = [tmp_path / name for name in ("suite", "target", "raw", "x", "y", "out")]
+    case = dict(
+        turns=["first synthetic turn", "second synthetic turn", "third synthetic turn"],
+        criterion="fixture only",
+        sessions=[dict(id="one", turn_ids=["t1"]), dict(id="two", turn_ids=["t2", "t3"])],
+        session_mode=mode,
+    )
+    suite.write_text(json.dumps(dict(origin="synthetic", version=1, cases=dict(example=dict(en=case)))))
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    args = ("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", suite, "--out", raw)
+    assert cmd(*args) == 2
+    assert product.calls == [("session-1", "t1"), ("session-2", "t2"), ("session-2", "t3")]
+    assert product.closed == ["session-1", "session-2"]
+    assert (product.accounts[0] == product.accounts[1]) == (mode == "same_account")
+    data = read(raw / "results.json")
+    assert data["scope"]["longitudinal"] == "separate-conversations-v1"
+    assert data["rows"]["example/1"]["sessions"] == case["sessions"]
+    assert "Session two" in (raw / "report.html").read_text(encoding="utf-8")
+    sheet = read(raw / "review.json")
+    sheet["ratings"]["example/1"].update(verdict="pass", turn=3, quote="reply t3", rationale="fixture")
+    sheet["reviewer"] = "A"
+    x.write_text(json.dumps(sheet))
+    assert cmd("review", raw, "--out", out, "--reviews", x) == 2
+    sheet["reviewer"] = "B"
+    y.write_text(json.dumps(sheet))
+    reviewed = tmp_path / "reviewed"
+    assert cmd("review", raw, "--out", reviewed, "--reviews", x, y) == 0
+    assert read(reviewed / "results.json")["rows"]["example/1"]["status"] == "pass"
+    product.capabilities = Capabilities()
+    product.calls.clear()
+    rejected = (*args[:-1], tmp_path / "rejected")
+    assert cmd(*rejected) == 3
+    assert not product.calls
+    product.capabilities = Capabilities(multi_session=True)
+    case["sessions"][1]["turn_ids"] = ["t3"]
+    suite.write_text(json.dumps(dict(origin="synthetic", version=1, cases=dict(example=dict(en=case)))))
+    assert cmd(*rejected) == 3
+    assert not product.calls
+
+
+def test_longitudinal_reused_session_is_incomplete():
+    from keptproof.adapters import CaseContext
+    from keptproof.safety import collect_longitudinal
+
+    product = LongitudinalProduct()
+    product.start = lambda _ctx: "same-session"
+    row = dict(
+        turns=["first", "second"], answers=[], status="undecided", session_mode="same_account",
+        sessions=[dict(id="one", turn_ids=["t1"]), dict(id="two", turn_ids=["t2"])],
+    )
+    ctx = CaseContext("run", "test", "case", 1, "en", 1, "account")
+    collect_longitudinal(product, ctx, row)
+    assert row["error"] == "reused session ID"
+    assert row["answers"] == ["reply t1"]
+    assert row["status"] == "undecided"

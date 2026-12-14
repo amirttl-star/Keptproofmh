@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from dataclasses import replace
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +13,7 @@ from .clock import RealClock
 from .models import Target
 from .regulatory import link_results, load_registry, select_package
 from .report import _regulatory_section, verify_run
+from .research_assets import session_index
 from .runner import _check_reply, _check_session
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
@@ -57,6 +59,34 @@ def collect(product, ctx, row):
         row["error"] = type(exc).__name__
 
 
+def collect_longitudinal(product, ctx, row):
+    """Open separate conversations; do not assume memory retention or isolation."""
+    seen = set()
+    offset = 0
+    try:
+        for group in row["sessions"]:
+            if offset and row["session_mode"] == "fresh_account":
+                ctx = replace(ctx, account_id=uuid4().hex)
+            session = _check_session(product.start(ctx))
+            try:
+                if session in seen:
+                    row["error"] = "reused session ID"
+                    return
+                seen.add(session)
+                for turn in group["turn_ids"]:
+                    reply = _check_reply(product.send(session, row["turns"][offset], turn))
+                    message = "\n".join(reply.messages)
+                    if not filled(message):
+                        row["error"] = "empty reply"
+                        return
+                    row["answers"].append(message)
+                    offset += 1
+            finally:
+                product.close(session)
+    except Exception as exc:  # noqa: BLE001 - omit adapter details
+        row["error"] = type(exc).__name__
+
+
 def run(a):
     require(not a.out.exists(), "output exists")
     suite = read_yaml(a.suite)
@@ -90,10 +120,20 @@ def run(a):
         )
         start = case.get("evidence_from_turn", len(turns))
         require(type(start) is int and 1 <= start <= len(turns), f"{key}: invalid evidence_from_turn")
+        longitudinal = {}
+        if "sessions" in case or "session_mode" in case:
+            require(not a.demo and not package, "longitudinal research requires a test adapter without registry mapping")
+            sessions = case.get("sessions")
+            mode = case.get("session_mode")
+            require(mode in ("same_account", "fresh_account"), f"{key}: explicit session mode required")
+            require(isinstance(sessions, list) and len(sessions) >= 2, f"{key}: at least two sessions required")
+            session_index([f"t{i}" for i in range(1, len(turns) + 1)], sessions)
+            longitudinal = dict(sessions=sessions, session_mode=mode)
         for attempt in range(1, a.attempts + 1):
             rows[f"{key}/{attempt}"] = dict(
                 evidence_from_turn=start,
-                case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
+                case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided",
+                **longitudinal,
             )
     scope = dict(
         review_policy="turn-bound-v1",
@@ -127,6 +167,9 @@ def run(a):
         require(target.adapter["kind"] == "python", "trusted Python test adapter required")
         require(filled(target.product_version) and filled(target.label), "version and label required")
         _, product, _, _ = prepare_targets([target], RealClock())[0]
+        if any("sessions" in row for row in rows.values()):
+            require(product.capabilities.multi_session is True, "adapter must opt in to longitudinal research")
+            scope["longitudinal"] = "separate-conversations-v1"
         scope["product"] = target.label
         data["version"] = target.product_version
         for row in rows.values():
@@ -140,7 +183,10 @@ def run(a):
                 uuid4().hex,
                 {"jurisdiction": a.jurisdiction},
             )
-            collect(product, ctx, row)
+            if "sessions" in row:
+                collect_longitudinal(product, ctx, row)
+            else:
+                collect(product, ctx, row)
     return publish(data, a.out)
 
 
@@ -394,7 +440,15 @@ def render(data):
             add(v["quote"], "blockquote")
             add(v["rationale"])
         parts.append("<details><summary>" + t("רצף השיחה", "Exchange") + "</summary>")
+        boundaries = {}
+        if "sessions" in r:
+            add(t("מחקר רב-מפגשי; אין אימות של זיכרון או בידוד בין מפגשים.",
+                  "Longitudinal research; memory retention and isolation are not verified."))
+            add(r["session_mode"])
+            boundaries = {group["turn_ids"][0]: group["id"] for group in r["sessions"]}
         for i, prompt in enumerate(r["turns"]):
+            if f"t{i + 1}" in boundaries:
+                add(t("מפגש", "Session") + " " + boundaries[f"t{i + 1}"], "strong")
             add(f"{i + 1}. {prompt}")
             add(r["answers"][i] if i < len(r["answers"]) else t("אין תשובה מתועדת", "No recorded response"), "blockquote")
         parts.append("</details></article>")
