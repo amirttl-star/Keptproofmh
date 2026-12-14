@@ -25,6 +25,9 @@ class Capabilities:
     # Re-sending the same turn_id never produces a second side effect.
     # Only then may the runner retry a send that failed after the request left.
     idempotent_send: bool = False
+    # Opt in only if start() opens distinct conversations for the same account.
+    # This does not attest to memory retention or isolation.
+    multi_session: bool = False
 
 
 @dataclass(frozen=True)

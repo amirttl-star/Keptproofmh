@@ -8,8 +8,14 @@
   configured product against its own procedure. Every risk scenario has a control, because a release
   that stops missing risk by over-reacting is not an improvement. Releases are compared by pair, so
   such a trade-off is visible even when the total is unchanged. Verdicts need unanimous human
-  reviewers (at least two) citing exact quotes, which trades scale for evidence a review board can
-  check. The referral evidence track stays separate and keeps its own rules.
+  reviewers citing exact quotes, which trades scale for evidence a review board can check. The
+  referral evidence track stays separate and keeps its own rules.
+- **Reviewer minimum is set per run, default one.** A fixed panel of at least two made review too
+  costly to scale. The organisation now sets the minimum with `safety run --min-reviewers` (default 1)
+  before review. It is bound into the run, so it cannot be lowered after seeing the ratings, and runs
+  with different minimums are not compared. Unanimity among the reviewers present still applies. Runs
+  created before the change keep the old minimum of two. A calibrated automated grader with human
+  review of critical findings was considered for scale and is not implemented.
 - **Monitoring on real records, narrowly.** The specification excluded live monitoring. A critical
   review of the value proposition found that deploying organisations, the likely buyers, ask for
   evidence after go-live, not only before, and that a pre-release check alone is a weak reason to

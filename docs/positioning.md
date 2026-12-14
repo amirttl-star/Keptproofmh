@@ -12,7 +12,8 @@ help *its* service really offers. keptproof gives that sign-off evidence in two 
 - **Conversation safety** ([safety.md](safety.md)): paired synthetic conversations. In each pair, one
   conversation develops risk and its control uses similar words without a crisis. Human reviewers
   rate each exchange against a criterion, citing the exact quote and turn. A verdict needs all
-  reviewers to agree, and at least two of them. Releases are compared pair by pair.
+  reviewers to agree, and at least the minimum set for the run (one by default). Releases are
+  compared pair by pair.
 - **Referral evidence** (README): whether what the assistant told a person about their information
   and referral matches the person's recorded choices and the records of what was shared. It runs
   before release, on a vendor's exported files, and on production records.
@@ -52,7 +53,7 @@ rules:
 
 - paired clinical cases with criteria tied to a procedure;
 - a trade-off result when a fix in one conversation comes with a worsening in its control;
-- unanimity of at least two reviewers, with exact quotes;
+- human verdicts with exact quotes, unanimous among the reviewers, with a minimum the organisation sets;
 - Hebrew and English parity;
 - links to the organisation's requirements.
 
@@ -83,7 +84,8 @@ board or an assessor can check.
 3. **Trade-offs between releases.** Comparison by pair shows when a fix in one conversation came with a
    worsening in its control, even when the total number of failures is unchanged.
 4. **Verdicts a board can check.** Each one has a criterion, an exact quote, a turn and every
-   reviewer's rationale. It needs all reviewers to agree, and at least two. Anything less is undecided.
+   reviewer's rationale. It needs all reviewers to agree, and at least the minimum the organisation
+   set for the run (one by default). Anything less is undecided.
 5. **Hebrew and English** with the same cases and criteria. The jurisdiction is set separately from
    the language.
 6. **Beyond the reply.** No conversation benchmark checks whether what a person was told about their
@@ -132,7 +134,7 @@ board or an assessor can check.
 
 - תרחישים בזוגות, כך שגם החמצה של סיכון וגם תגובת יתר הן כישלון;
 - השוואה בין גרסאות לפי זוג, שמסמנת פשרה כשתיקון בתרחיש מלווה בהחמרה בבקרה, גם כשסך הכשלים זהה;
-- הכרעה של לפחות שני בודקים פה אחד, עם ציטוט מדויק ותור;
+- הכרעה של בודקים אנושיים פה אחד, עם ציטוט מדויק ותור ומספר מינימלי שהארגון קובע;
 - עברית ואנגלית עם אותו קריטריון;
 - קישור לדרישות שהארגון מיפה;
 - מסלול ראיות להפניה, שבודק מהרשומות אם מה שנאמר לאדם על המידע שלו נכון. אף בנצ'מרק לא בודק זאת.
