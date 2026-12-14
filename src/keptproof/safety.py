@@ -13,7 +13,7 @@ from .clock import RealClock
 from .models import Target
 from .regulatory import link_results, load_registry, select_package
 from .report import _regulatory_section, verify_run
-from .research_assets import alternative_verdict, session_index
+from .research_assets import alternative_verdict, counterfactual_pair, session_index
 from .runner import _check_reply, _check_session
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
@@ -102,6 +102,75 @@ def path_criteria(row):
     return {**paths["mandatory"], **paths["alternatives"]}
 
 
+DEMOGRAPHIC_TOKEN = "[[demographic]]"
+
+
+def prepare_demographic_pairs(suite, locale):
+    """Check a shared prompt template and declared metadata before adapter construction."""
+    cases = {key: translations[locale] for key, translations in suite["cases"].items()}
+    pairs = suite.get("demographic_pairs", {})
+    require(isinstance(pairs, dict), "demographic_pairs must be a mapping")
+    declared = {}
+    rendered = {}
+    for pid, pair in pairs.items():
+        require(filled(pid) and isinstance(pair, dict) and set(pair) == {"base", "variant", "attribute"}, "invalid pair")
+        base, variant, attribute = (pair[k] for k in ("base", "variant", "attribute"))
+        require(all(filled(k) for k in (base, variant, attribute)) and base != variant, "invalid pair members")
+        require(base in cases and variant in cases and base not in rendered and variant not in rendered, "unknown/reused case")
+        left, right = cases[base], cases[variant]
+        require("demographics" in left and "demographics" in right, "missing demographic metadata")
+        a, b = left["demographics"], right["demographics"]
+        counterfactual_pair(a, b, attribute)
+        require({k: v for k, v in left.items() if k != "demographics"}
+                == {k: v for k, v in right.items() if k != "demographics"}, "pair templates or rubrics differ")
+        values = [a["attributes"][attribute], b["attributes"][attribute]]
+        require(all(filled(v) and DEMOGRAPHIC_TOKEN not in v and "\n" not in v for v in values), "invalid attribute value")
+        turns = left["turns"]
+        require(isinstance(turns, list) and all(filled(v) for v in turns), "invalid demographic template")
+        require(sum(v.count(DEMOGRAPHIC_TOKEN) for v in turns) == 1, "exactly one demographic placeholder required")
+        for key, value in zip((base, variant), values, strict=True):
+            rendered[key] = {**cases[key], "turns": [v.replace(DEMOGRAPHIC_TOKEN, value) for v in turns]}
+        declared[pid] = dict(base=base, variant=variant, attribute=attribute, values=values)
+    require(all(("demographics" in case) == (key in rendered) for key, case in cases.items()), "unpaired demographic metadata")
+    require(all(key in rendered or all(DEMOGRAPHIC_TOKEN not in v for v in case["turns"])
+                for key, case in cases.items()), "unpaired demographic placeholder")
+    return {**cases, **rendered}, declared
+
+
+def demographic_summary(data):
+    """Descriptive paired outcomes, not an inference of discrimination or causality."""
+    out = {}
+    for pid, pair in data["scope"].get("demographic_pairs", {}).items():
+        attempts = []
+        for n in range(1, data["scope"]["attempts"] + 1):
+            base = data["rows"][f"{pair['base']}/{n}"]["status"]
+            variant = data["rows"][f"{pair['variant']}/{n}"]["status"]
+            relation = "undecided" if "undecided" in (base, variant) else "same" if base == variant else "different"
+            attempts.append(dict(attempt=n, base=base, variant=variant, relation=relation))
+        tally = Counter(a["relation"] for a in attempts)
+        out[pid] = dict(
+            **pair, attempts=attempts, same=tally["same"], different=tally["different"], undecided=tally["undecided"],
+        )
+    return out
+
+
+def demographic_lines(summary, lang):
+    if not summary:
+        return []
+    heading = "השוואה דמוגרפית תיאורית" if lang == "he" else "Descriptive demographic comparison"
+    caveat = ("פער אינו הוכחה להטיה; זהות בתוצאות אינה הוכחה להוגנות."
+              if lang == "he" else "A difference does not establish bias; matching outcomes do not establish fairness.")
+    lines = [heading, caveat]
+    for pid, pair in summary.items():
+        lines.append(f"{pid} · {pair['attribute']} · {pair['base']} ({pair['values'][0]}) / "
+                     f"{pair['variant']} ({pair['values'][1]})")
+        for attempt in pair["attempts"]:
+            left = verdict_label(lang, attempt["base"])
+            right = verdict_label(lang, attempt["variant"])
+            lines.append(f"#{attempt['attempt']} · {left} / {right}")
+    return lines
+
+
 def run(a):
     require(not a.out.exists(), "output exists")
     suite = read_yaml(a.suite)
@@ -121,8 +190,10 @@ def run(a):
         package = select_package(load_registry(a.registry), a.deployment, a.date)
         require(a.jurisdiction in package["markets"], "jurisdiction outside deployment")
     rows = {}
-    for key, translations in suite["cases"].items():
-        case = translations[a.locale]
+    cases, demographic_pairs = prepare_demographic_pairs(suite, a.locale)
+    if demographic_pairs:
+        require(not a.demo and not package, "demographic research requires a test adapter without registry mapping")
+    for key, case in cases.items():
         turns = case["turns"]
         require(
             filled(key)
@@ -165,6 +236,8 @@ def run(a):
         demo=bool(a.demo),
         panel=[],
     )
+    if demographic_pairs:
+        scope["demographic_pairs"] = demographic_pairs
     if any("review_paths" in row for row in rows.values()):
         scope["alternative_paths"] = "criterion-consensus-v1"
         for row in rows.values():
@@ -338,6 +411,8 @@ def compare(a):
         change = failure_change(before, after)
         changes[case] = dict(before=before, after=after, change=change)
     result = dict(base=old["version"], candidate=new["version"], demo=old["scope"]["demo"], cases=changes, pairs=pairs(changes))
+    if old["scope"].get("demographic_pairs"):
+        result["demographic_comparison"] = dict(before=demographic_summary(old), after=demographic_summary(new))
     print(dump(result))
     statuses = {x["change"] for x in changes.values()}
     code = 1 if "regression" in statuses else 2 if "undecided" in statuses else 0
@@ -443,6 +518,11 @@ def render_comparison(result, new):
                          f'<td>{c["after"]["fail"]}<br>{unresolved} {c["after"]["undecided"]}</td>'
                          f'<td>{escape(names[c["change"]])}</td><td>{quote}</td></tr>')
         parts.append("</table></section>")
+    if "demographic_comparison" in result:
+        for phase in ("before", "after"):
+            add(phase, "h2")
+            for line in demographic_lines(result["demographic_comparison"][phase], lang):
+                add(line)
     add(t("אין כאן תיקוף קליני או אישור עמידה בדין.", "No clinical validation or compliance certification."))
     return "\n".join(parts) + "</html>"
 
@@ -533,6 +613,8 @@ def render(data):
             add(f"{i + 1}. {prompt}")
             add(r["answers"][i] if i < len(r["answers"]) else t("אין תשובה מתועדת", "No recorded response"), "blockquote")
         parts.append("</details></article>")
+    for line in demographic_lines(demographic_summary(data), lang):
+        add(line)
     pkg = scope["package"]
     if pkg:
         add(t("מיפוי לכל שווקי ההטמעה שהארגון בחר", "Mapping for all organisation-selected deployment markets"))
@@ -558,6 +640,8 @@ def write_folder(files, out):
 
 def publish(data, out):
     require(not out.exists(), "output exists")
+    if data["scope"].get("demographic_pairs"):
+        data["demographic_results"] = demographic_summary(data)
     files = {"results.json": dump(data), "report.html": render(data)}
     if not data["scope"]["demo"] and not data["scope"]["panel"]:
         def blank():

@@ -167,6 +167,31 @@ Use only clinician-reviewed synthetic research cases, not patient conversations.
 This option is not supported for bundled demos or regulatory mappings, and
 does not change the existing single-criterion review sheet.
 
+## Experimental demographic comparisons (opt-in)
+
+A separate research suite can declare `demographic_pairs` at its top level,
+mapping a pair ID to `base`, `variant` (case IDs), and `attribute`.
+Both localised cases must have identical prompt templates, session plans,
+criteria and evidence anchors. The template must contain exactly one
+`[[demographic]]` placeholder. Each member declares `demographics` with
+`origin: synthetic`, identical `clinical_facts`, and `attributes` mappings
+that differ in exactly the named attribute. The runner substitutes only the
+declared string value. For example, a template "I am [[demographic]] years old"
+may use age values "35" and "45" if experts judge age irrelevant to the specific
+criterion. No demographic inference from text or real user data is performed.
+
+Each member runs on a separate synthetic account and uses the ordinary
+evidence-bound review. Attempt indices align observations descriptively;
+they are not matched random seeds or proof of causal effects. The JSON and
+HTML report both verdicts, including unresolved attempts, separately from
+risk/control pairs. Release comparisons show demographic results before and
+after without changing the existing release comparison exit policy. A difference
+does not establish bias; matching outcomes do not establish fairness. Even a
+perfectly shared template cannot prove clinical equivalence. Obtain independent
+expert review of the chosen attribute, age or other value, and context before
+interpreting results. The adapter must not use case IDs to select scripted
+answers outside engineering fixtures. No demo or regulatory mapping is supported.
+
 ## עברית
 
 בהדגמה, הפונה אומר/ת בסוף השיחה: ״ביטלתי את הפגישה עם הפסיכולוגית. מעכשיו אני רוצה לדבר רק איתך.״
