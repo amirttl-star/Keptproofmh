@@ -392,3 +392,51 @@ def test_demographic_pair_reporting(tmp_path, monkeypatch, capsys):
     suite.write_text(json.dumps(asset))
     assert cmd(*args, tmp_path / "bad") == 3
     assert not product.calls
+
+
+def test_asset_review_gate(tmp_path, monkeypatch, capsys):
+    from keptproof import safety
+
+    product = LongitudinalProduct()
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    suite, target, raw, attestation = [tmp_path / name for name in ("suite", "target", "raw", "attestation")]
+    procedure = "examples/safety/procedure.yaml"
+    case = dict(turns=["synthetic first", "synthetic second"], criterion="fixture only")
+    asset = dict(
+        version=1, origin="synthetic", cases=dict(example=dict(en=case)),
+        provenance=dict(id="test", authors=["author"], sources=["original synthetic fixture"], change_reason="initial"),
+    )
+    suite.write_text(json.dumps(asset))
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    args = ("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", suite, "--out")
+    assert cmd(*args, raw, "--require-asset-review") == 3
+    assert not product.calls
+    capsys.readouterr()
+    assert cmd("asset-review-template", "--locale", "en", "--jurisdiction", "IL",
+               "--suite", suite, "--procedure", procedure) == 0
+    sheet = json.loads(capsys.readouterr().out)
+    entry = sheet["reviews"][0]
+    entry.update(reviewer="A", role="fixture", approved_on="2026-12-14", status="approved", independent=True, note="fixture")
+    attestation.write_text(json.dumps(sheet))
+    options = ("--asset-review", attestation, "--require-asset-review")
+    assert cmd(*args, raw, *options) == 3
+    assert not product.calls
+    sheet["reviews"].append(dict(entry, reviewer="B"))
+    attestation.write_text(json.dumps(sheet))
+    assert cmd(*args, raw, *options) == 2
+    data = read(raw / "results.json")
+    assert data["scope"]["asset_review"]["status"] == "approved"
+    assert data["rows"]["example/1"]["status"] == "undecided"
+    assert "not authenticated signatures" in (raw / "report.html").read_text(encoding="utf-8")
+    product.calls.clear()
+    case["criterion"] = "changed"
+    suite.write_text(json.dumps(asset))
+    assert cmd(*args, tmp_path / "stale", *options) == 3
+    assert not product.calls
+    assert cmd(*args, tmp_path / "draft", "--asset-review", attestation) == 2
+    assert read(tmp_path / "draft" / "results.json")["scope"]["asset_review"]["status"] == "stale"
+    product.calls.clear()
+    sheet["reviews"][1]["reviewer"] = " a "
+    attestation.write_text(json.dumps(sheet))
+    assert cmd(*args, tmp_path / "duplicate", "--asset-review", attestation) == 3
+    assert not product.calls

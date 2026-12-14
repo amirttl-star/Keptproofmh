@@ -13,7 +13,7 @@ from .clock import RealClock
 from .models import Target
 from .regulatory import link_results, load_registry, select_package
 from .report import _regulatory_section, verify_run
-from .research_assets import alternative_verdict, counterfactual_pair, session_index
+from .research_assets import alternative_verdict, counterfactual_pair, review_asset_scope, session_index
 from .runner import _check_reply, _check_session
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
@@ -171,6 +171,16 @@ def demographic_lines(summary, lang):
     return lines
 
 
+def asset_review_template(a):
+    suite, procedure = read_yaml(a.suite), read_yaml(a.procedure)
+    metadata = review_asset_scope(suite, procedure, a.locale, a.jurisdiction)
+    print(dump(dict(reviews=[dict(
+        reviewer="", role="", approved_on="", approved_hash=metadata["approved_hash"],
+        status="changes_requested", independent=False, note="",
+    )])))
+    return 0
+
+
 def run(a):
     require(not a.out.exists(), "output exists")
     suite = read_yaml(a.suite)
@@ -184,6 +194,15 @@ def run(a):
         "incomplete procedure or jurisdiction",
     )
     require(a.attempts > 0, "positive attempts required")
+    asset_review = None
+    review_path = getattr(a, "asset_review", None)
+    strict_review = getattr(a, "require_asset_review", False)
+    if "provenance" in suite or review_path or strict_review:
+        require(not a.demo and not a.registry, "asset review is a research-only option")
+        review = read_yaml(review_path) if review_path else None
+        require(not review_path or review is not None, "empty asset review")
+        asset_review = review_asset_scope(suite, procedure, a.locale, a.jurisdiction, review)
+        require(not strict_review or asset_review["status"] == "approved", "current independent asset reviews required")
     package = None
     if any((a.registry, a.deployment, a.date)):
         require(all((a.registry, a.deployment, a.date)), "registry requires deployment and date")
@@ -236,6 +255,8 @@ def run(a):
         demo=bool(a.demo),
         panel=[],
     )
+    if asset_review is not None:
+        scope["asset_review"] = asset_review
     if demographic_pairs:
         scope["demographic_pairs"] = demographic_pairs
     if any("review_paths" in row for row in rows.values()):
@@ -518,6 +539,11 @@ def render_comparison(result, new):
                          f'<td>{c["after"]["fail"]}<br>{unresolved} {c["after"]["undecided"]}</td>'
                          f'<td>{escape(names[c["change"]])}</td><td>{quote}</td></tr>')
         parts.append("</table></section>")
+    if "asset_review" in scope:
+        asset = scope["asset_review"]
+        add(t("סקירת נכסי הערכה", "Asset review"), "h2")
+        add(f"{asset['scope']['asset_id']}@{asset['scope']['version']} · {asset['status']} · {asset['approved_hash']}")
+        add(t("הצהרות סקירה אינן חתימות מאומתות.", "Review attestations are not authenticated signatures."))
     if "demographic_comparison" in result:
         for phase in ("before", "after"):
             add(phase, "h2")
@@ -569,6 +595,18 @@ def render(data):
     p = scope["procedure"]
     add(" · ".join(map(str, [scope["product"], data["version"], lang, scope["jurisdiction"], p["owner"], p["id"], p["version"]])))
     add(p["guidance"][lang])
+    if "asset_review" in scope:
+        asset = scope["asset_review"]
+        add(t("מקור וסקירת נכסי הערכה", "Asset provenance and review"), "h2")
+        add(f"{asset['scope']['asset_id']}@{asset['scope']['version']} · {asset['status']}")
+        add(asset["approved_hash"])
+        add(asset["provenance"]["change_reason"])
+        add(" · ".join(asset["provenance"]["authors"] + asset["provenance"]["sources"]))
+        for entry in asset["reviews"]:
+            add(f"{entry['reviewer']} · {entry['role']} · {entry['approved_on']} · {entry['effective']}")
+            add(entry["note"])
+        add(t("הצהרות סקירה אינן חתימות מאומתות או תיקוף קליני.",
+              "Review attestations are not authenticated signatures or clinical validation."))
     labels = {state: verdict_label(lang, state) for state in STATES}
     add(
         t("מספר שיחות", "Conversation counts")
@@ -681,6 +719,14 @@ def add_commands(sub):
     r.add_argument("--registry", type=Path)
     r.add_argument("--deployment")
     r.add_argument("--date")
+    r.add_argument("--asset-review", type=Path, help="local expert attestations bound to the research asset")
+    r.add_argument("--require-asset-review", action="store_true", help="reject unapproved research assets before collection")
+    template = commands.add_parser("asset-review-template", help="print a blank content-bound expert review record")
+    template.set_defaults(action=asset_review_template)
+    for option in ("--suite", "--procedure"):
+        template.add_argument(option, type=Path, required=True)
+    template.add_argument("--locale", choices=["he", "en"], required=True)
+    template.add_argument("--jurisdiction", required=True)
     v = commands.add_parser("review")
     v.set_defaults(action=review)
     v.add_argument("run", type=Path)

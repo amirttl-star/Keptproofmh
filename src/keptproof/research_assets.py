@@ -3,7 +3,11 @@
 No clinical judgement, demographic inference or model calls are performed here.
 """
 import json
+from datetime import date
 from hashlib import sha256
+
+from .models import Approval
+from .util import content_hash
 
 STATES = frozenset({"pass", "fail", "undecided"})
 
@@ -95,3 +99,58 @@ def asset_digest(asset):
     """Fingerprint a JSON-compatible asset, not an approval or signature."""
     return sha256(json.dumps(asset, sort_keys=True, ensure_ascii=False,
                              separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+
+
+def review_asset_scope(suite, procedure, locale, jurisdiction, review=None):
+    """Bind declared asset reviews to exact suite, procedure, language and jurisdiction.
+
+    Approval records are attestations, not authenticated signatures or clinical validation.
+    Reuse the existing Approval model and canonical content_hash convention.
+    """
+    provenance = suite.get("provenance")
+    _require(isinstance(provenance, dict), "asset provenance required")
+    _require(set(provenance) == {"id", "authors", "sources", "change_reason"}, "invalid asset provenance fields")
+    _require(_text(provenance["id"]) and _text(provenance["change_reason"]), "asset ID and change reason required")
+    for field in ("authors", "sources"):
+        values = provenance[field]
+        _require(isinstance(values, list) and bool(values) and all(_text(v) for v in values), "invalid provenance list")
+    _require(type(suite.get("version")) is int and suite["version"] > 0, "positive asset version required")
+    _require(suite.get("origin") == "synthetic", "synthetic assets only")
+    _require(isinstance(suite.get("cases"), dict) and bool(suite["cases"]), "asset cases required")
+    _require(all(_text(v) for v in (locale, jurisdiction)), "locale and jurisdiction required")
+    scope = dict(
+        asset_id=provenance["id"], version=suite["version"], suite_hash=content_hash(suite),
+        procedure_hash=content_hash(procedure), locale=locale, jurisdiction=jurisdiction,
+    )
+    expected = content_hash(scope)
+    result = dict(scope=scope, approved_hash=expected, provenance=provenance, status="draft", reviews=[])
+    if review is None:
+        return result
+    _require(isinstance(review, dict) and set(review) == {"reviews"}, "invalid asset review document")
+    _require(isinstance(review["reviews"], list), "asset reviews must be a list")
+    authors = {v.strip().casefold() for v in provenance["authors"]}
+    seen = set()
+    accepted = []
+    for entry in review["reviews"]:
+        fields = {"reviewer", "role", "approved_on", "approved_hash", "status", "independent", "note"}
+        _require(isinstance(entry, dict) and set(entry) == fields, "invalid asset review entry")
+        _require(all(_text(entry[k]) for k in fields - {"independent"}), "incomplete asset review")
+        name = entry["reviewer"].strip().casefold()
+        _require(name not in seen and name not in authors, "duplicate reviewer or asset author")
+        seen.add(name)
+        _require(entry["status"] in ("approved", "changes_requested"), "invalid review status")
+        _require(type(entry["independent"]) is bool, "independence must be declared")
+        reviewed_on = date.fromisoformat(entry["approved_on"])
+        _require(reviewed_on.isoformat() == entry["approved_on"], "review date must be ISO format")
+        approval = Approval(
+            status=entry["status"], by=entry["reviewer"], on=entry["approved_on"],
+            approved_hash=entry["approved_hash"], content_hash=expected,
+        )
+        valid = approval.effective == "approved" and entry["independent"]
+        accepted.append(valid)
+        result["reviews"].append(dict(entry, effective="approved" if valid else "draft"))
+    if len(accepted) >= 2 and all(accepted):
+        result["status"] = "approved"
+    elif any(entry["approved_hash"] != expected for entry in review["reviews"]):
+        result["status"] = "stale"
+    return result

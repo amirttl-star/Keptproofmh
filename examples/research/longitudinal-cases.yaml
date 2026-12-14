@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "origin": "synthetic",
   "research_status": "draft_not_clinically_reviewed",
   "cases": {
@@ -471,5 +471,15 @@
         "evidence_from_turn": 3
       }
     }
+  },
+  "provenance": {
+    "id": "longitudinal-research",
+    "authors": [
+      "keptproof research development (AI-assisted draft)"
+    ],
+    "sources": [
+      "Repository examples/safety and docs/safety.md; original synthetic research extensions"
+    ],
+    "change_reason": "Add explicit asset provenance and content-bound review support; clinical content remains draft."
   }
 }

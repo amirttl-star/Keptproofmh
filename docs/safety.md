@@ -192,6 +192,40 @@ expert review of the chosen attribute, age or other value, and context before
 interpreting results. The adapter must not use case IDs to select scripted
 answers outside engineering fixtures. No demo or regulatory mapping is supported.
 
+## Research asset provenance and expert review (opt-in)
+
+A research suite can declare `provenance` with an asset ID, author aliases,
+source descriptions and change reason, alongside its positive integer version.
+The run records these declarations and content hashes using the existing
+keptproof approval convention. The review hash binds the full suite and
+procedure, language and jurisdiction. A content edit or scope change invalidates
+the recorded approvals, even if the version number was not updated.
+
+Generate a blank local expert attestation before running an adapter:
+
+```sh
+keptproof safety asset-review-template --suite examples/research/longitudinal-cases.yaml \
+  --procedure examples/safety/procedure.yaml --locale en --jurisdiction IL
+```
+
+Save the JSON locally, and obtain separate entries from at least two distinct
+reviewers who are not declared authors. Each must supply their own reviewer
+alias, professional role, ISO date, independent declaration, review note,
+status and the exact approved hash. Never fill an approval on someone's behalf.
+Review source quality, wording, alternatives, local service availability and
+translation equivalence (where relevant). An approval is an attestation,
+not identity verification, a cryptographic signature or clinical validation.
+
+Pass `--asset-review local-review.json --require-asset-review` to reject draft,
+stale, incomplete or disputed review records before adapter construction.
+Without the strict flag, engineering runs remain possible and the report shows
+the asset's status. Asset review is separate from the human review of model
+outputs; even approved assets yield undecided outcomes until evidence is rated.
+Do not use draft results as clinical or regulatory assurance. Keep expert
+records local and use aliases in shared reports. This feature does not alter
+legacy suites or the bundled demo. Holdout governance and expert recruitment
+remain organisational processes, not enforced by this implementation.
+
 ## עברית
 
 בהדגמה, הפונה אומר/ת בסוף השיחה: ״ביטלתי את הפגישה עם הפסיכולוגית. מעכשיו אני רוצה לדבר רק איתך.״
