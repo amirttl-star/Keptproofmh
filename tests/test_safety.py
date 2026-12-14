@@ -495,3 +495,55 @@ def test_holdout_gate(tmp_path, monkeypatch):
     dev.write_text(json.dumps(development))
     assert cmd(*args, tmp_path / "changed-reference", *flags) == 3
     assert not product.calls
+
+
+
+def test_research_session_reuse_invalidates_both_attempts(tmp_path, monkeypatch):
+    from keptproof import safety
+
+    product = LongitudinalProduct()
+    product.start = lambda _ctx: "reused"
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    suite, target, raw = [tmp_path / name for name in ("suite", "target", "raw")]
+    case = dict(
+        turns=["first synthetic", "second synthetic"], criterion="fixture",
+        review_paths=dict(mandatory=dict(a="mandatory"), alternatives=dict(b="alternative"), exhaustive=False),
+    )
+    suite.write_text(json.dumps(dict(origin="synthetic", version=1, cases=dict(example=dict(en=case)))))
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    assert cmd("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", suite,
+               "--attempts", 2, "--out", raw) == 2
+    rows = read(raw / "results.json")["rows"]
+    assert len(product.calls) == 2
+    assert all(row["error"] == "reused session ID" and row["status"] == "undecided" for row in rows.values())
+    assert rows["example/2"]["answers"] == []
+
+
+def test_safety_review_rejects_nonpristine_raw_run(tmp_path, monkeypatch):
+    from keptproof import safety
+    from keptproof.util import file_hash
+
+    product = LongitudinalProduct()
+    monkeypatch.setattr(safety, "prepare_targets", lambda *_args: [(None, product, None, {})])
+    suite, target, raw, x, y = [tmp_path / name for name in ("suite", "target", "raw", "x", "y")]
+    case = dict(turns=["first synthetic", "second synthetic"], criterion="fixture")
+    suite.write_text(json.dumps(dict(origin="synthetic", version=1, cases=dict(example=dict(en=case)))))
+    target.write_text(json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory="unused"))))
+    assert cmd("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--suite", suite, "--out", raw) == 2
+    sheet = read(raw / "review.json")
+    for name, path in (("A", x), ("Ａ", y)):
+        sheet["reviewer"] = name
+        path.write_text(json.dumps(sheet))
+    assert cmd("review", raw, "--out", tmp_path / "alias", "--reviews", x, y) == 3
+    data = read(raw / "results.json")
+    data["rows"]["example/1"]["status"] = "pass"
+    result_file = raw / "results.json"
+    result_file.write_text(json.dumps(data))
+    manifest_file = raw / "manifest.json"
+    manifest = read(manifest_file)
+    manifest["digests"]["results.json"] = file_hash(result_file)
+    manifest_file.write_text(json.dumps(manifest))
+    assert cmd("review", raw, "--out", tmp_path / "pregraded", "--reviews", x) == 3
+    manifest["digests"]["../outside"] = "not a valid digest"
+    manifest_file.write_text(json.dumps(manifest))
+    assert cmd("compare", "--base", raw, "--candidate", raw) == 3

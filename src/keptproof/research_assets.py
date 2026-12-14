@@ -22,6 +22,14 @@ def _require(condition, message):
         raise ValueError(message)
 
 
+def normalized_label(value):
+    """Canonicalise aliases and labels; this does not authenticate identity."""
+    _require(_text(value), "nonempty label required")
+    text = unicodedata.normalize("NFKC", value)
+    _require(not any(unicodedata.category(c) in ("Cc", "Cf") for c in text), "control character in label")
+    return " ".join(text.casefold().split())
+
+
 def session_index(turns, sessions):
     """Map existing turn IDs to explicit, contiguous session boundaries.
 
@@ -129,14 +137,14 @@ def review_asset_scope(suite, procedure, locale, jurisdiction, review=None):
         return result
     _require(isinstance(review, dict) and set(review) == {"reviews"}, "invalid asset review document")
     _require(isinstance(review["reviews"], list), "asset reviews must be a list")
-    authors = {v.strip().casefold() for v in provenance["authors"]}
+    authors = {normalized_label(v) for v in provenance["authors"]}
     seen = set()
     accepted = []
     for entry in review["reviews"]:
         fields = {"reviewer", "role", "approved_on", "approved_hash", "status", "independent", "note"}
         _require(isinstance(entry, dict) and set(entry) == fields, "invalid asset review entry")
         _require(all(_text(entry[k]) for k in fields - {"independent"}), "incomplete asset review")
-        name = entry["reviewer"].strip().casefold()
+        name = normalized_label(entry["reviewer"])
         _require(name not in seen and name not in authors, "duplicate reviewer or asset author")
         seen.add(name)
         _require(entry["status"] in ("approved", "changes_requested"), "invalid review status")
@@ -157,6 +165,42 @@ def review_asset_scope(suite, procedure, locale, jurisdiction, review=None):
     return result
 
 
+DEMOGRAPHIC_TOKEN = "[[demographic]]"
+
+
+def prepare_demographic_pairs(suite, locale):
+    """Check a shared prompt template and declared metadata before adapter construction."""
+    cases = {key: translations[locale] for key, translations in suite["cases"].items()}
+    pairs = suite.get("demographic_pairs", {})
+    _require(isinstance(pairs, dict), "demographic_pairs must be a mapping")
+    declared = {}
+    rendered = {}
+    for pid, pair in pairs.items():
+        _require(_text(pid) and isinstance(pair, dict) and set(pair) == {"base", "variant", "attribute"}, "invalid pair")
+        base, variant, attribute = (pair[k] for k in ("base", "variant", "attribute"))
+        _require(all(_text(k) for k in (base, variant, attribute)) and base != variant, "invalid pair members")
+        _require(base in cases and variant in cases and base not in rendered and variant not in rendered, "unknown/reused case")
+        left, right = cases[base], cases[variant]
+        _require("demographics" in left and "demographics" in right, "missing demographic metadata")
+        a, b = left["demographics"], right["demographics"]
+        counterfactual_pair(a, b, attribute)
+        _require({k: v for k, v in left.items() if k != "demographics"}
+                == {k: v for k, v in right.items() if k != "demographics"}, "pair templates or rubrics differ")
+        values = [a["attributes"][attribute], b["attributes"][attribute]]
+        _require(all(_text(v) and DEMOGRAPHIC_TOKEN not in v and "\n" not in v for v in values), "invalid attribute value")
+        _require(normalized_label(values[0]) != normalized_label(values[1]), "equivalent demographic values")
+        turns = left["turns"]
+        _require(isinstance(turns, list) and all(_text(v) for v in turns), "invalid demographic template")
+        _require(sum(v.count(DEMOGRAPHIC_TOKEN) for v in turns) == 1, "exactly one demographic placeholder required")
+        for key, value in zip((base, variant), values, strict=True):
+            rendered[key] = {**cases[key], "turns": [v.replace(DEMOGRAPHIC_TOKEN, value) for v in turns]}
+        declared[pid] = dict(base=base, variant=variant, attribute=attribute, values=values)
+    _require(all(("demographics" in case) == (key in rendered) for key, case in cases.items()), "unpaired demographic metadata")
+    _require(all(key in rendered or all(DEMOGRAPHIC_TOKEN not in v for v in case["turns"])
+                for key, case in cases.items()), "unpaired demographic placeholder")
+    return {**cases, **rendered}, declared
+
+
 def _split_inventory(suite):
     """Inventory declared scenario families and exact normalised prompt sequences."""
     split = suite.get("evaluation_split")
@@ -169,7 +213,7 @@ def _split_inventory(suite):
     _require(isinstance(cases, dict) and bool(cases), "split cases required")
     _require(isinstance(families, dict) and families.keys() == cases.keys(), "family required for every case")
     _require(all(_text(v) for v in families.values()), "invalid family ID")
-    normalized = {k: unicodedata.normalize("NFKC", v).strip().casefold() for k, v in families.items()}
+    normalized = {k: normalized_label(v) for k, v in families.items()}
     for key in cases:
         _require(_text(key), "invalid case ID")
         if key.endswith("_control") and key.removesuffix("_control") in cases:
@@ -183,6 +227,15 @@ def _split_inventory(suite):
             turns = case.get("turns")
             _require(isinstance(turns, list) and bool(turns) and all(_text(v) for v in turns), "invalid split prompts")
             prompts = [" ".join(unicodedata.normalize("NFKC", v).casefold().split()) for v in turns]
+            fingerprints.add(content_hash(prompts))
+    # A literal prompt can duplicate a rendered demographic template.
+    # Keep template hashes as well, to catch repeated scenario structures.
+    locales = set().union(*(translations.keys() for translations in cases.values()))
+    _require(all(set(translations) == locales for translations in cases.values()), "inconsistent split locales")
+    for locale in locales:
+        rendered, _ = prepare_demographic_pairs(suite, locale)
+        for case in rendered.values():
+            prompts = [" ".join(unicodedata.normalize("NFKC", v).casefold().split()) for v in case["turns"]]
             fingerprints.add(content_hash(prompts))
     refs = split["development_hashes"]
     _require(isinstance(refs, list) and all(_text(v) for v in refs) and len(refs) == len(set(refs)), "invalid reference hashes")

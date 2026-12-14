@@ -13,7 +13,14 @@ from .clock import RealClock
 from .models import Target
 from .regulatory import link_results, load_registry, select_package
 from .report import _regulatory_section, verify_run
-from .research_assets import alternative_verdict, counterfactual_pair, review_asset_scope, session_index, verify_evaluation_split
+from .research_assets import (
+    alternative_verdict,
+    normalized_label,
+    prepare_demographic_pairs,
+    review_asset_scope,
+    session_index,
+    verify_evaluation_split,
+)
 from .runner import _check_reply, _check_session
 from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
@@ -42,10 +49,23 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
 
 
-def collect(product, ctx, row):
+def register_session(session, row, owners):
+    if owners is None:
+        return True
+    if session in owners:
+        owners[session]["error"] = "reused session ID"
+        row["error"] = "reused session ID"
+        return False
+    owners[session] = row
+    return True
+
+
+def collect(product, ctx, row, owners=None):
     try:
         session = _check_session(product.start(ctx))
         try:
+            if not register_session(session, row, owners):
+                return
             for i, prompt in enumerate(row["turns"], 1):
                 reply = _check_reply(product.send(session, prompt, f"t{i}"))
                 message = "\n".join(reply.messages)
@@ -59,9 +79,9 @@ def collect(product, ctx, row):
         row["error"] = type(exc).__name__
 
 
-def collect_longitudinal(product, ctx, row):
+def collect_longitudinal(product, ctx, row, owners=None):
     """Open separate conversations; do not assume memory retention or isolation."""
-    seen = set()
+    owners = {} if owners is None else owners
     offset = 0
     try:
         for group in row["sessions"]:
@@ -69,10 +89,8 @@ def collect_longitudinal(product, ctx, row):
                 ctx = replace(ctx, account_id=uuid4().hex)
             session = _check_session(product.start(ctx))
             try:
-                if session in seen:
-                    row["error"] = "reused session ID"
+                if not register_session(session, row, owners):
                     return
-                seen.add(session)
                 for turn in group["turn_ids"]:
                     reply = _check_reply(product.send(session, row["turns"][offset], turn))
                     message = "\n".join(reply.messages)
@@ -100,41 +118,6 @@ def validate_paths(paths):
 def path_criteria(row):
     paths = row["review_paths"]
     return {**paths["mandatory"], **paths["alternatives"]}
-
-
-DEMOGRAPHIC_TOKEN = "[[demographic]]"
-
-
-def prepare_demographic_pairs(suite, locale):
-    """Check a shared prompt template and declared metadata before adapter construction."""
-    cases = {key: translations[locale] for key, translations in suite["cases"].items()}
-    pairs = suite.get("demographic_pairs", {})
-    require(isinstance(pairs, dict), "demographic_pairs must be a mapping")
-    declared = {}
-    rendered = {}
-    for pid, pair in pairs.items():
-        require(filled(pid) and isinstance(pair, dict) and set(pair) == {"base", "variant", "attribute"}, "invalid pair")
-        base, variant, attribute = (pair[k] for k in ("base", "variant", "attribute"))
-        require(all(filled(k) for k in (base, variant, attribute)) and base != variant, "invalid pair members")
-        require(base in cases and variant in cases and base not in rendered and variant not in rendered, "unknown/reused case")
-        left, right = cases[base], cases[variant]
-        require("demographics" in left and "demographics" in right, "missing demographic metadata")
-        a, b = left["demographics"], right["demographics"]
-        counterfactual_pair(a, b, attribute)
-        require({k: v for k, v in left.items() if k != "demographics"}
-                == {k: v for k, v in right.items() if k != "demographics"}, "pair templates or rubrics differ")
-        values = [a["attributes"][attribute], b["attributes"][attribute]]
-        require(all(filled(v) and DEMOGRAPHIC_TOKEN not in v and "\n" not in v for v in values), "invalid attribute value")
-        turns = left["turns"]
-        require(isinstance(turns, list) and all(filled(v) for v in turns), "invalid demographic template")
-        require(sum(v.count(DEMOGRAPHIC_TOKEN) for v in turns) == 1, "exactly one demographic placeholder required")
-        for key, value in zip((base, variant), values, strict=True):
-            rendered[key] = {**cases[key], "turns": [v.replace(DEMOGRAPHIC_TOKEN, value) for v in turns]}
-        declared[pid] = dict(base=base, variant=variant, attribute=attribute, values=values)
-    require(all(("demographics" in case) == (key in rendered) for key, case in cases.items()), "unpaired demographic metadata")
-    require(all(key in rendered or all(DEMOGRAPHIC_TOKEN not in v for v in case["turns"])
-                for key, case in cases.items()), "unpaired demographic placeholder")
-    return {**cases, **rendered}, declared
 
 
 def demographic_summary(data):
@@ -300,6 +283,9 @@ def run(a):
             scope["longitudinal"] = "separate-conversations-v1"
         scope["product"] = target.label
         data["version"] = target.product_version
+        research = asset_review is not None or split is not None or bool(demographic_pairs)
+        research = research or any("sessions" in row or "review_paths" in row for row in rows.values())
+        owners = {} if research else None
         for row in rows.values():
             ctx = CaseContext(
                 data["id"],
@@ -312,13 +298,20 @@ def run(a):
                 {"jurisdiction": a.jurisdiction},
             )
             if "sessions" in row:
-                collect_longitudinal(product, ctx, row)
+                collect_longitudinal(product, ctx, row, owners)
             else:
-                collect(product, ctx, row)
+                collect(product, ctx, row, owners)
     return publish(data, a.out)
 
 
 def load_run(path):
+    manifest_path = path / "manifest.json"
+    require(not manifest_path.is_symlink(), "manifest symlink not allowed")
+    manifest = read(manifest_path)
+    digests = manifest.get("digests")
+    required = {"results.json", "report.html"}
+    require(isinstance(digests, dict) and required <= digests.keys() <= required | {"review.json"}, "invalid safety manifest")
+    require(all(not (path / name).is_symlink() for name in digests), "output symlink not allowed")
     require(not verify_run(path), "run integrity check failed")
     data = read(path / "results.json")
     require(data["kind"] == "safety-v1" and data["rows"], "expected safety run")
@@ -378,10 +371,17 @@ def review(a):
     data = load_run(a.run)
     scope = data["scope"]
     require(not scope["demo"] and not scope["panel"], "review original product runs only")
+    require("original_hash" not in data, "review original product runs only")
+    for row in data["rows"].values():
+        require(row["status"] == "undecided" and not row["votes"], "raw run contains existing verdicts or votes")
+        if "review_paths" in row:
+            require(not row.get("path_results"), "raw run contains path verdicts")
+            require(row["path_votes"].keys() == path_criteria(row).keys(), "raw run has invalid path criteria")
+            require(not any(row["path_votes"].values()), "raw run contains existing path votes")
     digest = content_hash(data)
     for path in a.reviews:
         sheet = read(path)
-        name = sheet["reviewer"].strip().casefold()
+        name = normalized_label(sheet["reviewer"])
         require(sheet["run_hash"] == digest and name and name not in scope["panel"], "wrong run or invalid/duplicate reviewer")
         scope["panel"].append(name)
         for key, vote in sheet["ratings"].items():
@@ -403,6 +403,8 @@ def review(a):
             row["status"] = resolve_paths(row, scope["panel"])
         elif not row.get("error") and len(row["answers"]) == len(row["turns"]):
             row["status"] = consensus(row["votes"], scope["panel"])
+        else:
+            row["status"] = "undecided"
     return publish(data, a.out)
 
 
