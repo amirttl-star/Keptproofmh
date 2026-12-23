@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.21", "hatch-fancy-pypi-readme>=24.1"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
@@ -9,6 +9,8 @@ dynamic = ["version", "readme"]
 description = "Bilingual test kit for mental health AI referrals: does the explanation match the user's choices and the evidence?"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
+# The README (shown on PyPI) and the documentation are CC BY 4.0, so its text ships beside the Apache licence.
+license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
 authors = [{name = "Amir Tal"}]
 keywords = ["mental health", "conversational AI", "evaluation", "consent", "audit", "hebrew"]
 classifiers = [

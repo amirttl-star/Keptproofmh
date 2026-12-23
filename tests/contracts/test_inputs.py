@@ -177,3 +177,19 @@ def test_every_label_has_both_languages():
     for table, entries in _MAPS.items():
         for k, pair in entries.items():
             assert pair[0] and pair[1], (table, k)
+
+
+def test_outside_the_repository_the_demo_explains_where_it_lives(tmp_path, monkeypatch, capsys):
+    """Installed from PyPI, the demos are not in the package: say so instead of only 'file not found'."""
+    from keptproof.cli import main
+
+    monkeypatch.chdir(tmp_path)
+    assert main(["run", "--out", str(tmp_path / "out")]) == 3
+    assert "hint: the demos and examples are in the keptproof repository" in capsys.readouterr().err
+    assert main(["safety", "run", "--demo", "v1", "--locale", "he", "--jurisdiction", "IL", "--out", "o"]) == 3
+    assert "hint:" in capsys.readouterr().err
+    assert main(["run", "--config", "mine.yaml", "--out", "o"]) == 3  # the user's own file: no hint
+    assert "hint:" not in capsys.readouterr().err
+    (tmp_path / "fixtures").mkdir()  # inside a checkout the folder exists: no hint either
+    assert main(["run", "--out", str(tmp_path / "out")]) == 3
+    assert "hint:" not in capsys.readouterr().err

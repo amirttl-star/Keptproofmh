@@ -157,6 +157,25 @@ def test_mapping_requires_all_patterns():
     assert link_results(package, [a, dict(a, scenario=dict(id="b"))])[0]["result"] == "pass"
 
 
+def test_bad_input_is_invalid_but_a_tool_bug_is_a_tool_error(tmp_path, monkeypatch, capsys):
+    """A malformed file is invalid input (3); the same exception in keptproof's own code is a tool error (4)."""
+    import keptproof.safety as safety
+
+    run = ["run", "--locale", "en", "--jurisdiction", "IL", "--demo", "v1", "--out"]
+    suite = tmp_path / "cases.yaml"
+    suite.write_text("origin: synthetic\nversion: 1\n")  # no cases
+    assert cmd("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", tmp_path / "t.json",
+               "--suite", suite, "--out", tmp_path / "bad") == 3
+    assert "invalid safety input: KeyError" in capsys.readouterr().err
+
+    def broken(_data):
+        raise KeyError("bug")
+
+    monkeypatch.setattr(safety, "render", broken)
+    assert cmd(*run, tmp_path / "out") == 4
+    assert "tool error" in capsys.readouterr().err
+
+
 def make_run(tmp_path, name, *extra):
     target, raw = tmp_path / "target", tmp_path / name
     target.write_text(

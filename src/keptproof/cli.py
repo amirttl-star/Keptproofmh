@@ -35,10 +35,37 @@ def _warn(warnings):
         print(f"warning: {w}", file=sys.stderr)
 
 
+# Repository folders that hold the demos and examples. The installed package does not include them.
+REPOSITORY_CONTENT = ("fixtures", "examples", "suites", "policies", "rubrics", "registry")
+REPOSITORY_URL = "https://github.com/amirttl-star/Keptproofmh"
+
+
+def _repository_hint(errors: list[str]) -> str | None:
+    """Explain a missing demo file when keptproof is installed from PyPI and runs outside the repository."""
+    cwd = Path.cwd()
+    for e in errors:
+        path, _, rest = e.rpartition(": ")
+        if rest != "file not found" or not path:
+            continue
+        p = Path(path)
+        if p.is_absolute():
+            try:
+                p = p.relative_to(cwd)
+            except ValueError:
+                continue
+        if p.parts and p.parts[0] in REPOSITORY_CONTENT and not (cwd / p.parts[0]).is_dir():
+            return (f"hint: the demos and examples are in the keptproof repository, not in the installed package. "
+                    f"Clone {REPOSITORY_URL} and run this command from its folder, or give your own files.")
+    return None
+
+
 def _invalid(exc: ValidationFailed, sent_nothing: bool = True) -> int:
     _warn(exc.warnings)
     for e in exc.errors:
         print(f"error: {e}", file=sys.stderr)
+    hint = _repository_hint(exc.errors)
+    if hint:
+        print(hint, file=sys.stderr)
     if sent_nothing:
         print("invalid input; nothing was sent to any product", file=sys.stderr)
     return EXIT_INVALID
