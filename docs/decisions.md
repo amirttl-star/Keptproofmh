@@ -2,13 +2,20 @@
 
 ## Unreleased
 
+- **Reviewer minimum set per run, default one.** Requiring at least two human reviewers for every
+  verdict was not workable at the scale a release check needs. `safety run --min-reviewers` now sets
+  the minimum, with a default of one. The cost is that a single rating can decide a verdict and
+  agreement between reviewers is then not measured; the report states this. Three safeguards stay:
+  the minimum is fixed before rating starts, all reviewers who take part must agree, and every rating
+  needs an exact quote and turn. The planned model combines automated checks with professional review
+  by level of risk and degree of certainty.
 - **Conversation safety as a second track, positioned against benchmarks.** Harmful-reply evaluation
   is a crowded field: open benchmarks with large clinician panels and automated graders now exist.
   keptproof does not compete on coverage or scale. It is a release check for the organisation's own
   configured product against its own procedure. Every risk scenario has a control, because a release
   that stops missing risk by over-reacting is not an improvement. Releases are compared by pair, so
-  such a trade-off is visible even when the total is unchanged. Verdicts need unanimous human
-  reviewers (at least two) citing exact quotes, which trades scale for evidence a review board can
+  such a trade-off is visible even when the total is unchanged. Verdicts need human
+  reviewers who all agree and cite exact quotes, which trades scale for evidence a review board can
   check. The referral evidence track stays separate and keeps its own rules.
 - **Monitoring on real records, narrowly.** The specification excluded live monitoring. A critical
   review of the value proposition found that deploying organisations, the likely buyers, ask for

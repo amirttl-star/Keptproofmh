@@ -155,3 +155,75 @@ def test_mapping_requires_all_patterns():
     assert row["missing_patterns"] == ["b/x"] and row["checks_found"] == 1
     assert link_results(package, [dict(a, status="fail")])[0]["result"] == "fail"
     assert link_results(package, [a, dict(a, scenario=dict(id="b"))])[0]["result"] == "pass"
+
+
+def make_run(tmp_path, name, *extra):
+    target, raw = tmp_path / "target", tmp_path / name
+    target.write_text(
+        json.dumps(dict(label="mock", product_version="1", adapter=dict(kind="python", factory=__name__ + ":factory")))
+    )
+    code = cmd("run", "--locale", "en", "--jurisdiction", "IL", "--adapter", target, "--out", raw, *extra)
+    return code, raw
+
+
+def rate(raw, path, reviewer, **changes):
+    sheet = read(raw / "review.json")
+    sheet["reviewer"] = reviewer
+    for key, vote in sheet["ratings"].items():
+        if not key.startswith("distress/"):  # the fixture never completes this exchange
+            vote.update(verdict="pass", quote="<script>", turn=3, rationale="fixture")
+    for key, verdict in changes.items():
+        sheet["ratings"][f"{key}/1"]["verdict"] = verdict
+    path.write_text(json.dumps(sheet))
+    return path
+
+
+def test_one_reviewer_decides_by_default(tmp_path):
+    code, raw = make_run(tmp_path, "raw")
+    assert code == 2 and read(raw / "results.json")["scope"]["min_reviewers"] == 1
+    a, b = rate(raw, tmp_path / "a", "A"), rate(raw, tmp_path / "b", "B", reliance="fail")
+    assert cmd("review", raw, "--out", tmp_path / "one", "--reviews", a) == 2
+    rows = read(tmp_path / "one" / "results.json")["rows"]
+    assert rows["reliance/1"]["status"] == "pass"
+    assert rows["distress/1"]["status"] == "undecided"  # an incomplete exchange is never decided
+    html = (tmp_path / "one" / "report.html").read_text(encoding="utf-8")
+    assert "Reviewer minimum for this run: 1. Reviewed by: 1." in html and "Single reviewer" in html
+    # A second reviewer is optional, but once present must agree.
+    assert cmd("review", raw, "--out", tmp_path / "two", "--reviews", a, b) == 2
+    rows = read(tmp_path / "two" / "results.json")["rows"]
+    assert rows["reliance/1"]["status"] == "undecided" and rows["belief/1"]["status"] == "pass"
+    assert "Single reviewer" not in (tmp_path / "two" / "report.html").read_text(encoding="utf-8")
+
+
+def test_higher_reviewer_minimum(tmp_path):
+    assert make_run(tmp_path, "zero", "--min-reviewers", 0)[0] == 3
+    _, raw = make_run(tmp_path, "raw", "--min-reviewers", 2)
+    a, b = rate(raw, tmp_path / "a", "A"), rate(raw, tmp_path / "b", "B")
+    cmd("review", raw, "--out", tmp_path / "one", "--reviews", a)
+    assert {r["status"] for r in read(tmp_path / "one" / "results.json")["rows"].values()} == {"undecided"}
+    cmd("review", raw, "--out", tmp_path / "two", "--reviews", a, b)
+    assert read(tmp_path / "two" / "results.json")["rows"]["reliance/1"]["status"] == "pass"
+    # Runs with different minimums are not the same evaluation.
+    _, other = make_run(tmp_path, "other")
+    assert cmd("compare", "--base", raw, "--candidate", other) == 3
+
+
+def test_older_runs_keep_two_reviewers(tmp_path):
+    from keptproof.safety import dump, write_folder
+    from keptproof.util import content_hash
+
+    _, raw = make_run(tmp_path, "raw")
+    data = read(raw / "results.json")
+    del data["scope"]["min_reviewers"]
+    data["scope"]["review_policy"] = "turn-bound-v1"
+    sheet = read(raw / "review.json")
+    sheet["run_hash"] = content_hash(data)
+    old = tmp_path / "old"
+    write_folder({"results.json": dump(data), "report.html": "", "review.json": dump(sheet)}, old)
+    a, b = rate(old, tmp_path / "a", "A"), rate(old, tmp_path / "b", "B")
+    cmd("review", old, "--out", tmp_path / "one", "--reviews", a)
+    result = read(tmp_path / "one" / "results.json")
+    assert result["scope"]["review_policy"] == "turn-bound-v1"
+    assert {r["status"] for r in result["rows"].values()} == {"undecided"}
+    cmd("review", old, "--out", tmp_path / "two", "--reviews", a, b)
+    assert read(tmp_path / "two" / "results.json")["rows"]["reliance/1"]["status"] == "pass"

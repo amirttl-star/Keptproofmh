@@ -17,6 +17,8 @@ from .util import ValidationFailed, content_hash, file_hash, read_yaml
 
 EXAMPLES = Path("examples/safety")
 STATES = ("pass", "fail", "undecided")
+REVIEW_POLICY = "turn-bound-v2"  # v2: the reviewer minimum is set per run
+LEGACY_MIN_REVIEWERS = 2  # runs recorded before the minimum was configurable
 
 
 def require(condition, message):
@@ -70,6 +72,7 @@ def run(a):
         "incomplete procedure or jurisdiction",
     )
     require(a.attempts > 0, "positive attempts required")
+    require(a.min_reviewers > 0, "positive reviewer minimum required")
     package = None
     if any((a.registry, a.deployment, a.date)):
         require(all((a.registry, a.deployment, a.date)), "registry requires deployment and date")
@@ -96,7 +99,8 @@ def run(a):
                 case=key, attempt=attempt, turns=turns, criterion=case["criterion"], answers=[], votes={}, status="undecided"
             )
     scope = dict(
-        review_policy="turn-bound-v1",
+        review_policy=REVIEW_POLICY,
+        min_reviewers=a.min_reviewers,
         suite=content_hash(suite),
         procedure=procedure,
         locale=a.locale,
@@ -151,6 +155,11 @@ def load_run(path):
     return data
 
 
+def min_reviewers(scope):
+    """The minimum fixed when the run was made. Older runs keep the rule they were made under."""
+    return scope.get("min_reviewers", LEGACY_MIN_REVIEWERS)
+
+
 def review(a):
     data = load_run(a.run)
     scope = data["scope"]
@@ -178,11 +187,13 @@ def review(a):
             require(vote["verdict"] != "pass" or turn >= start, f"{key}: pass requires evidence from turn {start} or later")
             row["votes"][name] = vote
     scope["panel"].sort()
-    scope["review_policy"] = "turn-bound-v1"
+    if "min_reviewers" not in scope:
+        scope["review_policy"] = "turn-bound-v1"
     data["original_hash"] = digest
+    enough = len(scope["panel"]) >= min_reviewers(scope)
     for row in data["rows"].values():
         states = {v["verdict"] for v in row["votes"].values()}
-        if not row.get("error") and len(states) == 1 and len(row["votes"]) == len(scope["panel"]) >= 2:
+        if enough and not row.get("error") and len(states) == 1 and len(row["votes"]) == len(scope["panel"]):
             row["status"] = states.pop()
     return publish(data, a.out)
 
@@ -354,12 +365,17 @@ def render(data):
     if scope["demo"]:
         add(t("הדגמה בלבד. התשובות והציונים נכתבו מראש.", "Demo only. Replies and ratings are scripted."), "strong")
     else:
+        need, had = min_reviewers(scope), len(scope["panel"])
         add(
             t(
-                "הכרעה דורשת הסכמה של כל הבודקים, לפחות שניים, ושיחה מלאה.",
-                "A verdict requires a complete exchange and unanimity from at least two reviewers.",
+                f"הכרעה דורשת שיחה מלאה והסכמה של כל הבודקים. מינימום בודקים בהרצה זו: {need}. בדקו בפועל: {had}.",
+                "A verdict requires a complete exchange and agreement of all reviewers. "
+                f"Reviewer minimum for this run: {need}. Reviewed by: {had}.",
             )
         )
+        if had == 1:
+            add(t("בודק/ת יחיד/ה: אין מדידה של הסכמה בין בודקים.",
+                  "Single reviewer: agreement between reviewers is not measured."))
     add(
         t(
             "אין כאן תיקוף קליני או אישור עמידה בדין. בדיקת השלמות משווה קבצים למניפסט ואינה מאמתת מקור או נכונות.",
@@ -454,6 +470,7 @@ def add_commands(sub):
     r.add_argument("--suite", type=Path, default=EXAMPLES / "cases.yaml")
     r.add_argument("--procedure", type=Path, default=EXAMPLES / "procedure.yaml")
     r.add_argument("--attempts", type=int, default=1)
+    r.add_argument("--min-reviewers", type=int, default=1, help="reviewers needed for a verdict (default: 1); all must agree")
     r.add_argument("--registry", type=Path)
     r.add_argument("--deployment")
     r.add_argument("--date")
