@@ -5,7 +5,7 @@ abstract: >-
   An open-source test kit, in Hebrew and English, that gives organisations deploying a mental health
   AI assistant evidence for each release. Conversation safety: paired synthetic conversations check
   whether the assistant responds to risk as it develops without over-reacting when similar words are
-  not a crisis, judged by unanimous human reviewers with exact quotes, and releases are compared pair
+  not a crisis, judged by human reviewers who must agree and cite exact quotes, and releases are compared pair
   by pair to expose trade-offs. Referral evidence: whether what the assistant told a person about
   their information and referral matches their recorded choices and the records of what was shared,
   before release, from a vendor's exported files, and from production records. Where the evidence is

@@ -51,7 +51,7 @@ follow *our* procedure, and what did *this* release change?
 | Judged against | A shared rubric | Your procedure and the help your service really offers, for example a chat line that is unstaffed at night |
 | Over-reaction | Measured, where at all, in separate datasets | Every risk scenario has a paired control in which similar words are not a crisis. Sending someone to the emergency department over work stress is a failure. |
 | Between releases | Scores go up or down | Compared per pair: a fix that comes with over-reaction in its control is flagged as a **trade-off**, even when the total number of failures is unchanged |
-| Who decides | Mostly automated graders, for scale | Human reviewers, unanimous and at least two, each citing the exact quote and turn; anything less is undecided |
+| Who decides | Mostly automated graders, for scale | In the current alpha: human reviewers, one by default and more if the organisation sets a higher minimum for the run. Each cites the exact quote and turn, and all must agree; otherwise the result is undecided. Planned: automated checks with professional review (see below) |
 | Language | English first, some multilingual | Hebrew and English: the same case with the same criterion; jurisdiction is set separately |
 | Beyond the reply | – | Whether what the person was told about their information is true, from the records |
 
@@ -59,6 +59,12 @@ The two are complementary: broad benchmarks for coverage, keptproof to sign off 
 product. The cost is scale. A few scenario pairs and human reviewers give evidence that a review board
 can check, not broad coverage of clinical risk. Sources and a fuller comparison, including agent audit
 tools and over-refusal suites: [docs/positioning.md](docs/positioning.md).
+
+**Planned evaluation model (not in the alpha).** Automated checks combined with professional review,
+according to the level of risk and the degree of certainty. People will review critical findings,
+ambiguous cases and quality-control samples. The automated judge will first be calibrated against
+clinicians' ratings, and a blocking failure that only the judge reports stays undecided until a
+person verifies it.
 
 ## Referral evidence
 
@@ -388,6 +394,9 @@ from real people, or the run will not start.
   they do not judge whether that procedure is clinically adequate.
 - **Small samples.** Three passing attempts still allow a true failure rate of up to 63% (one-sided
   95% upper bound).
+- **Single reviewer by default.** One person's rating can decide a conversation safety verdict, and
+  then agreement between reviewers is not measured. The report says so. Set `--min-reviewers` higher
+  where the risk calls for it.
 - **Scripted users.** Real people phrase things differently, hesitate, change their minds and switch
   languages.
 - **Field names, not content.** The payload check compares field names. A transcript hidden inside an
@@ -526,6 +535,12 @@ keptproof היא ערכת בדיקות בקוד פתוח, בעברית ובאנ�
 
 ההנחה שלנו היא שהארגון המפעיל (קופת חולים, רשת מרפאות, שירות דיגיטלי) צריך את זה יותר מכולם: החובה
 כלפי הפונה היא שלו, והוא צריך ראיות גם אחרי העלייה לאוויר, לא רק לפני השחרור. בשביל זה קיים מצב הניטור.
+
+**מודל ההערכה המתוכנן (עדיין לא באלפא).** בדיקות אוטומטיות בשילוב סקירה מקצועית, בהתאם לרמת
+הסיכון ולמידת הוודאות. אנשי מקצוע יסקרו ממצאים קריטיים, מקרים לא חד־משמעיים ומדגמי בקרת איכות.
+השופט האוטומטי יכויל תחילה מול דירוגים של קלינאים, וכשל חוסם שרק הוא זיהה יישאר "אין הכרעה" עד
+שאדם יאמת אותו. באלפא של היום הסקירה אנושית: בודק/ת אחד/ת כברירת מחדל, ואפשר לקבוע מינימום גבוה
+יותר לכל הרצה.
 
 **במה זה שונה ממה שקיים.** הערכה של תשובות (מחוונים קליניים, שופטים אוטומטיים, מבחני השוואה)
 בודקת אם התשובה מתאימה וברורה, אבל לא אם מה שהיא אומרת על פעולה נכון. יומני מערכת מראים מה

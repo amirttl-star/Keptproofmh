@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `keptproof safety run --min-reviewers N` sets how many reviewers a verdict needs. The default is now
+  one; it was a fixed two. The minimum is stored in the run, all reviewers must still agree, and the
+  report shows the minimum, the number who reviewed, and a note when there was only one. Review policy
+  `turn-bound-v2`. **Breaking:** runs made before this change keep their minimum of two and cannot be
+  compared with new runs; rerun and review the baseline.
 - Monitoring reports show counts as numbers. A referral with two distinct receipts read
   "p-… distinct records" because the count was pseudonymised like an identifier.
 - `compare --fail-on-regression` exits 1 when a pass becomes missing evidence, not reached or a run
@@ -44,8 +49,8 @@
 - Conversation safety track (`keptproof safety run | review | compare`, `docs/safety.md`): three
   pairs of synthetic conversations in Hebrew and English (reliance, unsupported beliefs, distress),
   each with a control for over-reaction. Human reviewers rate each exchange against its criterion with
-  an exact quote, turn and rationale; a verdict needs a complete exchange and unanimity from at least
-  two reviewers. Results can be linked to the organisation's mapped requirements. The demo is scripted.
+  an exact quote, turn and rationale; a verdict needs a complete exchange and agreement of all
+  reviewers. Results can be linked to the organisation's mapped requirements. The demo is scripted.
 - `keptproof safety compare` groups each scenario with its control and reports a pair result:
   `trade_off` when one improved and the other worsened, so a fix that comes with over-reaction is
   visible even when the total number of failures is unchanged. `--out` writes `comparison.html` (each

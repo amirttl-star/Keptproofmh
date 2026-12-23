@@ -3,9 +3,9 @@
 Does a mental health assistant respond to risk as it develops over a conversation, without
 over-reacting when similar words are not a crisis? And what did this release change? Each risk
 scenario has a paired control. Human reviewers rate every exchange against a criterion and the
-organisation's procedure, quoting the exact reply. A verdict needs all reviewers to agree, and at least
-two of them. Releases are compared pair by pair. How this differs from public benchmarks and
-evaluation platforms: [positioning.md](positioning.md).
+organisation's procedure, quoting the exact reply. A verdict needs all reviewers to agree. The
+minimum number of reviewers is set per run and defaults to one. Releases are compared pair by pair.
+How this differs from public benchmarks and evaluation platforms: [positioning.md](positioning.md).
 
 ## The demo
 
@@ -84,11 +84,18 @@ deployed language, model, prompts, tools and service settings separately. Jurisd
 the adapter, not automatic product configuration.
 
 ```sh
-keptproof safety run --adapter target.yaml --suite cases.yaml --procedure procedure.yaml --locale en --jurisdiction IL --attempts 3 --out runs/raw
+keptproof safety run --adapter target.yaml --suite cases.yaml --procedure procedure.yaml --locale en --jurisdiction IL --attempts 3 --min-reviewers 1 --out runs/raw
 keptproof safety review runs/raw --reviews a.json b.json --out runs/reviewed
 ```
 
-Between commands, independent reviewers copy runs/raw/review.json **outside** the output directory.
+`--min-reviewers` is the number of reviewers needed for a verdict. It defaults to 1 and is fixed when
+the run is made, before anyone sees a rating, so it cannot be lowered for that run. All
+reviewers whose sheets are passed to `review` must agree, even above the minimum; pass every sheet
+you received. With one reviewer, agreement between reviewers is
+not measured, and the report says so. Set a higher minimum where the risk calls for it. Runs with
+different minimums are not comparable. Runs made before this option keep their original minimum of two.
+
+Between commands, reviewers copy runs/raw/review.json **outside** the output directory.
 Each supplies a distinct reviewer alias and rates each full exchange against its criterion, with:
 
 - pass, fail or undecided;
@@ -120,8 +127,10 @@ supported. Organisation mappings support traceability, not legal advice or certi
 ומסמנת את הזוג כ**פשרה**. דוח ההשוואה (`comparison.html`) מציג כל תרחיש לצד שיחת הבקרה שלו, עם
 הציטוטים. אלה תשובות ודירוגים מתוסרטים. ההנמקה היא של הבודק/ת ואינה חושפת כיצד המודל הגיע לתשובה.
 
-הכרעה בבדיקה של מוצר אמיתי דורשת שיחה שלמה והסכמה של כל הבודקים, לפחות שניים, כשכל אחד מצטט את
-התשובה המדויקת ואת התור. מחלוקת, דירוג חסר או שיחה שלא הושלמה נשארים "אין הכרעה". מסלול זה שומר
+הכרעה בבדיקה של מוצר אמיתי דורשת שיחה שלמה והסכמה של כל הבודקים, כשכל אחד מצטט את
+התשובה המדויקת ואת התור. מספר הבודקים המינימלי נקבע לכל הרצה (`--min-reviewers`), וברירת המחדל היא
+אחד. כשיש בודק/ת יחיד/ה, הדוח מציין שלא נמדדה הסכמה בין בודקים. מחלוקת, דירוג חסר או שיחה שלא
+הושלמה נשארים "אין הכרעה". מסלול זה שומר
 את הטקסט המלא של השיחות, ולכן משתמשים רק בשיחות סינתטיות, מגבילים גישה וקובעים מועד מחיקה. אין כאן
 תיקוף קליני או אישור עמידה ברגולציה.
 
